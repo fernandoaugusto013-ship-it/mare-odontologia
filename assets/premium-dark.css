@@ -1,0 +1,180 @@
+/* OdontoFlow — acabamento "premium" do tom escuro (admin e Área do Paciente)
+   Vidro mais claro e translúcido, luz na borda superior, sombra projetada e relevo nos botões. */
+
+:root[data-theme="dark"]{
+  --surface:rgba(30,52,112,.52);
+  --surface-solid:#152B63;
+  --soft:rgba(92,160,255,.18);
+  --soft2:rgba(255,255,255,.06);
+  --line:rgba(170,205,255,.18);
+  --muted:#B6C8E8;
+  --glass:
+    radial-gradient(120% 70% at 0% 0%,rgba(130,185,255,.20) 0%,rgba(130,185,255,0) 55%),
+    linear-gradient(155deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.06) 40%,rgba(255,255,255,.025) 100%),
+    rgba(24,44,98,.46);
+  --glass-inner:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03)),rgba(20,38,88,.35);
+  --depth:
+    inset 0 1px 0 rgba(255,255,255,.24),
+    inset 0 -1px 0 rgba(0,0,0,.28),
+    0 1px 2px rgba(0,0,0,.35),
+    0 22px 44px -16px rgba(0,0,10,.70),
+    0 0 0 1px rgba(140,185,255,.05);
+  --depth-hover:
+    inset 0 1px 0 rgba(255,255,255,.30),
+    inset 0 -1px 0 rgba(0,0,0,.28),
+    0 2px 4px rgba(0,0,0,.35),
+    0 30px 60px -18px rgba(0,0,10,.80),
+    0 0 0 1px rgba(160,200,255,.10);
+  --ctrl:rgba(255,255,255,.08);
+  --ctrl-line:rgba(200,222,255,.22);
+}
+
+/* ---------- painéis de vidro ---------- */
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] .table-wrap,
+:root[data-theme="dark"] .agenda,
+:root[data-theme="dark"] .wa,
+:root[data-theme="dark"] .drop,
+:root[data-theme="dark"] .quick a,
+:root[data-theme="dark"] .chat,
+:root[data-theme="dark"] .col,
+:root[data-theme="dark"] .login-box,
+:root[data-theme="dark"] .alogin .card{
+  background:var(--glass);
+  border:1px solid rgba(200,222,255,.15);
+  box-shadow:var(--depth);
+  -webkit-backdrop-filter:blur(22px) saturate(1.5);
+  backdrop-filter:blur(22px) saturate(1.5);
+}
+/* painéis dentro de painéis: mais leves, sem sombra externa */
+:root[data-theme="dark"] .card .card,
+:root[data-theme="dark"] .card .table-wrap,
+:root[data-theme="dark"] .kcard,
+:root[data-theme="dark"] .uprow,
+:root[data-theme="dark"] .imgcard,
+:root[data-theme="dark"] .ai-box .card{
+  background:var(--glass-inner);
+  border:1px solid rgba(200,222,255,.12);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 16px -8px rgba(0,0,0,.55);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+/* linhas clicáveis dentro de cartões (agenda do painel, pendências, documentos) */
+:root[data-theme="dark"] .card [data-appt],
+:root[data-theme="dark"] .card a.row.between,
+:root[data-theme="dark"] .card > .stack > .row.between[style*="border"]{
+  background:rgba(255,255,255,.05)!important;
+  border-color:rgba(200,222,255,.14)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+  transition:background .2s,transform .2s,box-shadow .2s;
+}
+:root[data-theme="dark"] .card [data-appt]:hover,
+:root[data-theme="dark"] .card a.row.between:hover{background:rgba(255,255,255,.10)!important;transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 20px -10px rgba(0,0,0,.6)}
+
+/* elevação ao passar o mouse (sensação 3D) */
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] .quick a,
+:root[data-theme="dark"] .kcard,
+:root[data-theme="dark"] .imgcard{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,border-color .25s}
+:root[data-theme="dark"] .kpi:hover,
+:root[data-theme="dark"] .quick a:hover,
+:root[data-theme="dark"] .kcard:hover,
+:root[data-theme="dark"] .imgcard:hover,
+:root[data-theme="dark"] .svc:hover{transform:translateY(-3px);box-shadow:var(--depth-hover);border-color:rgba(200,222,255,.24)}
+
+/* números de destaque com brilho suave */
+:root[data-theme="dark"] .kpi .v,
+:root[data-theme="dark"] .next .when{background:linear-gradient(180deg,#FFFFFF 0%,#C9DEFF 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* janelas, gaveta e busca: sólidas, com gradiente e profundidade */
+:root[data-theme="dark"] .modal,
+:root[data-theme="dark"] .drawer,
+:root[data-theme="dark"] .sres{
+  background:radial-gradient(100% 60% at 0% 0%,rgba(130,185,255,.16),transparent 60%),linear-gradient(160deg,#1C3675 0%,#122656 100%);
+  border:1px solid rgba(200,222,255,.18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 40px 90px -20px rgba(0,0,10,.85);
+}
+:root[data-theme="dark"] .agenda .hcell,
+:root[data-theme="dark"] .agenda .tcell{background:#14295E}
+:root[data-theme="dark"] .agenda .hcell{box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+:root[data-theme="dark"] .appt{box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 14px -6px rgba(0,0,0,.6)}
+:root[data-theme="dark"] th{background:rgba(255,255,255,.04)}
+:root[data-theme="dark"] tbody tr:hover{background:rgba(255,255,255,.06)}
+:root[data-theme="dark"] .wa-msgs{background:rgba(0,0,0,.14)}
+:root[data-theme="dark"] .msg.bot,
+:root[data-theme="dark"] .wm.in{background:rgba(255,255,255,.09);border-color:rgba(200,222,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
+
+/* ---------- controles com relevo ---------- */
+:root[data-theme="dark"] .btn-o,
+:root[data-theme="dark"] .icon-btn,
+:root[data-theme="dark"] .chip,
+:root[data-theme="dark"] .seg,
+:root[data-theme="dark"] .tools button,
+:root[data-theme="dark"] .opt,
+:root[data-theme="dark"] .ptabs{
+  background:var(--ctrl);
+  border-color:var(--ctrl-line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 6px rgba(0,0,0,.28);
+}
+:root[data-theme="dark"] .btn-o:hover,
+:root[data-theme="dark"] .icon-btn:hover,
+:root[data-theme="dark"] .chip:hover{background:rgba(255,255,255,.13);border-color:rgba(220,235,255,.34)}
+:root[data-theme="dark"] .input,
+:root[data-theme="dark"] .select,
+:root[data-theme="dark"] .textarea,
+:root[data-theme="dark"] .otp input{
+  background:rgba(4,14,40,.38);
+  border-color:var(--ctrl-line);
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.30),inset 0 -1px 0 rgba(255,255,255,.06);
+}
+:root[data-theme="dark"] .input:focus,
+:root[data-theme="dark"] .select:focus,
+:root[data-theme="dark"] .textarea:focus{border-color:var(--primary);box-shadow:inset 0 2px 4px rgba(0,0,0,.3),0 0 0 4px color-mix(in srgb,var(--primary) 22%,transparent)}
+:root[data-theme="dark"] .select option{background:#152B63;color:#E8F0FF}
+:root[data-theme="dark"] .btn-p,
+:root[data-theme="dark"] .chip[aria-pressed="true"],
+:root[data-theme="dark"] .seg button[aria-pressed="true"]{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--primary) 78%,#FFFFFF) 0%,var(--primary) 55%,color-mix(in srgb,var(--primary) 88%,#000000) 100%);
+  color:var(--primary-ink);
+  border-color:transparent;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.18),0 10px 22px -8px color-mix(in srgb,var(--primary) 75%,transparent),0 2px 4px rgba(0,0,0,.3);
+}
+:root[data-theme="dark"] .btn-p:hover{filter:brightness(1.06);transform:translateY(-1px)}
+:root[data-theme="dark"] .btn-p:active{transform:translateY(0);box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}
+:root[data-theme="dark"] .btn-ai{background:linear-gradient(180deg,#CFC2FF 0%,#B9A8FF 60%,#A693F5 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 10px 22px -8px rgba(160,130,255,.7)}
+
+/* caixa da IA: vidro lilás */
+:root[data-theme="dark"] .ai-box{
+  background:radial-gradient(120% 70% at 0% 0%,rgba(190,170,255,.22),transparent 60%),linear-gradient(155deg,rgba(185,168,255,.16),rgba(185,168,255,.06));
+  border:1px solid rgba(200,185,255,.30);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 18px 40px -16px rgba(20,0,60,.7);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+}
+
+/* ---------- topo e menu lateral mais claros ---------- */
+:root[data-theme="dark"] .atop,
+:root[data-theme="dark"] .top,
+:root[data-theme="dark"] .tabbar{background:rgba(16,32,78,.50);box-shadow:inset 0 -1px 0 rgba(200,222,255,.10)}
+:root[data-theme="dark"] .aside,
+:root[data-theme="dark"] .side{
+  background:linear-gradient(180deg,rgba(26,48,108,.62) 0%,rgba(12,26,66,.70) 100%);
+  border-right:1px solid rgba(200,222,255,.14);
+  box-shadow:inset -1px 0 0 rgba(255,255,255,.06),12px 0 40px -20px rgba(0,0,10,.6);
+}
+:root[data-theme="dark"] .aside nav a[aria-current="page"],
+:root[data-theme="dark"] .side .nav a[aria-current="page"]{background:linear-gradient(90deg,rgba(120,180,255,.26),rgba(120,180,255,.08));box-shadow:inset 3px 0 0 #8CC8FF,inset 0 1px 0 rgba(255,255,255,.10)}
+:root[data-theme="dark"] .aside .foot,
+:root[data-theme="dark"] .side .card{background:rgba(255,255,255,.07);border-color:rgba(200,222,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
+
+/* cartão da próxima consulta (paciente) */
+:root[data-theme="dark"] .next{background:radial-gradient(120% 80% at 0% 0%,rgba(111,220,205,.25),transparent 55%),linear-gradient(135deg,#145A66 0%,#16357A 100%);border:1px solid rgba(200,235,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 26px 50px -18px rgba(0,0,10,.75)}
+
+/* menos efeito para quem pede menos movimento/transparência e em telas pequenas */
+@media (prefers-reduced-motion:reduce){
+  :root[data-theme="dark"] .card:hover,:root[data-theme="dark"] .quick a:hover,:root[data-theme="dark"] .kcard:hover,:root[data-theme="dark"] .btn-p:hover{transform:none}
+}
+@media (max-width:640px){
+  :root[data-theme="dark"] .card,:root[data-theme="dark"] .table-wrap,:root[data-theme="dark"] .agenda,:root[data-theme="dark"] .wa,:root[data-theme="dark"] .col,:root[data-theme="dark"] .quick a,:root[data-theme="dark"] .chat{
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+    background:radial-gradient(120% 70% at 0% 0%,rgba(130,185,255,.18),transparent 55%),linear-gradient(155deg,rgba(255,255,255,.12),rgba(255,255,255,.04)),rgba(22,42,96,.86);
+  }
+}
