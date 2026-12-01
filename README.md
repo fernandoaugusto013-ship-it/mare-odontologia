@@ -13,6 +13,9 @@ Site estático de demonstração para validação com a cliente. HTML, CSS e Jav
 
 - `paciente/`: Área do Paciente. Entrada por CPF + código no WhatsApp, próxima consulta com confirmação, remarcação, plano de tratamento com aprovação e assinatura, Pix, documentos, ficha de saúde e assistente com IA.
 - `admin/`: Área do Admin (OdontoFlow). Painel com alertas da IA, agenda por dentista com risco de falta, pacientes com odontograma por face e evolução com ditado, funil de orçamentos, financeiro, WhatsApp com assistente e configurações (permissões, auditoria, LGPD). Troque o perfil (Gestor, Dentista, Recepção) no topo para ver as permissões.
+  - **Imagens do prontuário** (aba Imagens): envio por arrastar, arquivo, câmera ou Ctrl+V; classificação por tipo, data, dente e etapa; filtros e linha do tempo; visualizador com zoom, brilho, contraste e negativo; comparação antes/depois; autorização de divulgação por imagem; arquivar (nunca apagar); foto de perfil. A recepção vê só documentos. Cada acesso vai para o log de auditoria.
+  - **Cadastro de novo paciente**: validação de CPF, responsável legal obrigatório para menores, alertas de saúde, convênio, foto, consentimento LGPD, aviso de duplicado e atalho "Salvar e agendar".
+  - Na demonstração, imagens e pacientes novos ficam guardados só no navegador (IndexedDB/localStorage). Em produção: Supabase Storage com bucket privado por clínica e links temporários.
 
 Os dados são fictícios e ficam só no navegador (localStorage). Nada é enviado.
 

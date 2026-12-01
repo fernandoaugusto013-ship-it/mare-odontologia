@@ -237,7 +237,7 @@
     var k = key.split('|'), a = AG.filter(function (x) { return x.d === k[0] && x.h === k[1]; })[0]; if (!a) return;
     var p = pac(a.p), s = ST[a.st], d = dent(a.d);
     drawer('<div class="row between"><span class="badge ' + s[2] + '">' + s[0] + '</span><button class="icon-btn" data-close aria-label="Fechar">' + I('x', 18) + '</button></div>' +
-      '<div class="row" style="gap:12px"><span class="av lg">' + O.initials(p.nome) + '</span><div><h2 style="font-size:20px">' + esc(p.nome) + '</h2><p class="small muted">' + p.idade + ' anos · ' + p.conv + ' · ' + p.tel + '</p></div></div>' +
+      '<div class="row" style="gap:12px">' + avHTML(p, 'lg') + '<div><h2 style="font-size:20px">' + esc(p.nome) + '</h2><p class="small muted">' + p.idade + ' anos · ' + p.conv + ' · ' + p.tel + '</p></div></div>' +
       (p.alertas.length ? '<div class="row wrap" style="gap:6px">' + p.alertas.map(function (x) { return '<span class="alert-chip">' + I('alert', 12) + esc(x) + '</span>'; }).join('') + '</div>' : '') +
       '<div class="card" style="box-shadow:none"><div class="stack" style="gap:6px;font-size:14px"><div class="row between"><span class="muted">Horário</span><strong>' + a.h + ' · 40 min</strong></div><div class="row between"><span class="muted">Procedimento</span><strong>' + esc(a.proc) + '</strong></div><div class="row between"><span class="muted">Profissional</span><strong>' + d.curto + ' · ' + d.cad + '</strong></div></div></div>' +
       (a.risk >= 30 ? aiBox('Risco de falta: ' + a.risk + '%', esc(a.why), '<button class="btn btn-ai btn-sm" data-act="remind1">Enviar lembrete com confirmação</button><button class="btn btn-o btn-sm" data-act="wait">Avisar lista de espera</button>') : '') +
@@ -254,13 +254,14 @@
   var newAppt = function (pre) {
     pre = pre || {};
     modal('<div class="row between" style="margin-bottom:14px"><h2 style="font-size:20px">Novo agendamento</h2><span class="small muted" id="timer">0 s</span></div>' +
-      '<form class="stack" id="na" style="gap:14px"><label class="field">Paciente<input class="input" id="nap" list="pl" placeholder="Digite o nome ou telefone" autocomplete="off"><datalist id="pl">' + PACS.map(function (p) { return '<option value="' + esc(p.nome) + '">'; }).join('') + '</datalist></label>' +
+      '<form class="stack" id="na" style="gap:14px"><label class="field">Paciente<input class="input" id="nap" list="pl" placeholder="Digite o nome ou telefone" autocomplete="off" value="' + esc(pre.p || '') + '"><datalist id="pl">' + PACS.map(function (p) { return '<option value="' + esc(p.nome) + '">'; }).join('') + '</datalist></label><button type="button" class="btn btn-g btn-sm" id="nanew" style="align-self:flex-start;margin-top:-6px">' + I('plus', 14) + 'Paciente novo? Cadastrar</button>' +
       '<div class="grid g2" style="gap:12px"><label class="field">Profissional<select class="select" id="nad">' + DENTS.map(function (d) { return '<option value="' + d.id + '"' + (pre.d === d.id ? ' selected' : '') + '>' + d.curto + '</option>'; }).join('') + '</select></label>' +
       '<label class="field">Horário<select class="select" id="nah">' + HOURS.filter(function (h) { return h !== '12:00'; }).map(function (h) { return '<option' + (pre.h === h ? ' selected' : '') + '>' + h + '</option>'; }).join('') + '</select></label></div>' +
       '<label class="field">Procedimento<select class="select" id="napr"><option>Avaliação</option><option>Limpeza e profilaxia</option><option>Restauração em resina</option><option>Canal</option><option>Urgência</option><option>Retorno</option></select></label>' +
       '<label class="check"><input type="checkbox" checked><span>Enviar confirmação automática no WhatsApp</span></label>' +
       '<div class="row wrap" style="justify-content:flex-end"><button type="button" class="btn btn-g" data-close>Cancelar</button><button class="btn btn-p">Agendar</button></div></form>',
       function (el, close) {
+        el.querySelector('#nanew').addEventListener('click', function () { var d = el.querySelector('#nad').value, h = el.querySelector('#nah').value, nm = el.querySelector('#nap').value.trim(); el.querySelector('[data-close]').click(); newPatient({ nome: nm }, function (np) { newAppt({ d: d, h: h, p: np.nome }); }); });
         var t0 = Date.now(), tm = el.querySelector('#timer'), iv = setInterval(function () { tm.textContent = Math.round((Date.now() - t0) / 1000) + ' s'; }, 500);
         el.addEventListener('remove', function () { clearInterval(iv); });
         el.querySelector('#na').addEventListener('submit', function (e) {
@@ -281,11 +282,11 @@
   pages.pacientes = function (sub) {
     if (sub) return ficha(pac(sub));
     var list = PACS.filter(function (p) { return !pfilter || (p.nome + p.tel).toLowerCase().indexOf(pfilter.toLowerCase()) >= 0; });
-    return ph('Pacientes', PACS.length + ' cadastrados · ' + PACS.filter(function (p) { return p.retorno < 0; }).length + ' com retorno vencido', '<button class="btn btn-p" data-act="soon">' + I('plus', 16) + 'Novo paciente</button>') +
+    return ph('Pacientes', PACS.length + ' cadastrados · ' + PACS.filter(function (p) { return p.retorno < 0; }).length + ' com retorno vencido', '<button class="btn btn-p" data-act="soon">' + I('plus', 16) + 'Novo paciente</button>').replace('data-act="soon"', 'data-act="newpac"') +
       '<div class="row wrap" style="margin-bottom:14px"><input class="input" id="pf" placeholder="Filtrar por nome ou telefone" value="' + esc(pfilter) + '" style="max-width:340px"><div class="seg"><button aria-pressed="true">Todos</button><button data-act="soon">Retorno vencido</button><button data-act="soon">Com saldo</button></div></div>' +
       '<div class="table-wrap"><table><thead><tr><th>Paciente</th><th>Telefone</th><th>Convênio</th><th>Último atendimento</th><th>Retorno</th><th>Saldo</th></tr></thead><tbody>' +
       list.map(function (p) {
-        return '<tr style="cursor:pointer" data-go="#pacientes/' + p.id + '"><td><a href="#pacientes/' + p.id + '" class="row" style="gap:10px;text-decoration:none;color:var(--text)"><span class="av">' + O.initials(p.nome) + '</span><span><strong style="display:block">' + esc(p.nome) + '</strong><span class="small muted">' + p.idade + ' anos' + (p.alertas.length ? ' · <span style="color:var(--bad)">' + p.alertas.length + ' alerta' + (p.alertas.length > 1 ? 's' : '') + '</span>' : '') + '</span></span></a></td><td class="tnum">' + p.tel + '</td><td>' + p.conv + '</td><td class="tnum">' + O.dmy(O.addDays(O.today(), p.ult)) + '</td><td>' + (p.retorno < 0 ? '<span class="badge b-warn">Vencido há ' + (-p.retorno) + ' d</span>' : '<span class="small muted">em ' + p.retorno + ' d</span>') + '</td><td class="tnum">' + (p.saldo ? '<span style="color:var(--bad);font-weight:600">' + brl(p.saldo) + '</span>' : '—') + '</td></tr>';
+        return '<tr style="cursor:pointer" data-go="#pacientes/' + p.id + '"><td><a href="#pacientes/' + p.id + '" class="row" style="gap:10px;text-decoration:none;color:var(--text)">' + avHTML(p) + '<span><strong style="display:block">' + esc(p.nome) + '</strong><span class="small muted">' + p.idade + ' anos' + (p.alertas.length ? ' · <span style="color:var(--bad)">' + p.alertas.length + ' alerta' + (p.alertas.length > 1 ? 's' : '') + '</span>' : '') + '</span></span></a></td><td class="tnum">' + p.tel + '</td><td>' + p.conv + '</td><td class="tnum">' + (p.ult == null ? '—' : O.dmy(O.addDays(O.today(), p.ult))) + '</td><td>' + (p.novo ? '<span class="badge b-info">Novo · 1ª consulta</span>' : p.retorno < 0 ? '<span class="badge b-warn">Vencido há ' + (-p.retorno) + ' d</span>' : '<span class="small muted">em ' + p.retorno + ' d</span>') + '</td><td class="tnum">' + (p.saldo ? '<span style="color:var(--bad);font-weight:600">' + brl(p.saldo) + '</span>' : '—') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   };
 
@@ -293,14 +294,14 @@
   var ficha = function (p) {
     if (!p) return ph('Paciente não encontrado', '');
     var clin = R().clin;
-    var tabs = clin ? [['resumo', 'Resumo'], ['odonto', 'Odontograma'], ['evolucao', 'Evolução clínica'], ['anamnese', 'Anamnese'], ['imagens', 'Imagens'], ['fin', 'Financeiro']] : [['resumo', 'Cadastro'], ['fin', 'Financeiro']];
+    var tabs = clin ? [['resumo', 'Resumo'], ['odonto', 'Odontograma'], ['evolucao', 'Evolução clínica'], ['anamnese', 'Anamnese'], ['imagens', 'Imagens'], ['fin', 'Financeiro']] : [['resumo', 'Cadastro'], ['imagens', 'Documentos'], ['fin', 'Financeiro']];
     if (!tabs.some(function (t) { return t[0] === ptab; })) ptab = 'resumo';
     return '<a href="#pacientes" class="small row" style="gap:4px;margin-bottom:12px;text-decoration:none">' + I('left', 16) + 'Pacientes</a>' +
-      '<section class="card"><div class="row between wrap" style="gap:16px"><div class="row" style="gap:14px"><span class="av lg">' + O.initials(p.nome) + '</span><div><h1 style="font-size:24px">' + esc(p.nome) + '</h1><p class="muted small">' + p.idade + ' anos · ' + p.conv + ' · ' + p.tel + ' · paciente desde 2023 · origem: ' + p.origem + '</p></div></div>' +
+      '<section class="card"><div class="row between wrap" style="gap:16px"><div class="row" style="gap:14px"><label class="avpick" title="Alterar foto do paciente">' + avHTML(p, 'lg') + '<span class="avcam" aria-hidden="true">' + I('cam', 14) + '</span><span style="position:absolute;left:-999px">Alterar foto do paciente</span><input type="file" accept="image/*" data-avatar="' + p.id + '" hidden></label><div><h1 style="font-size:24px">' + esc(p.nome) + (p.novo ? ' <span class="badge b-info" style="vertical-align:middle">Novo</span>' : '') + '</h1><p class="muted small">' + p.idade + ' anos · ' + p.conv + ' · ' + p.tel + ' · paciente desde ' + (p.desde || 2023) + ' · origem: ' + p.origem + '</p></div></div>' +
       '<div class="row wrap" style="gap:8px"><button class="btn btn-o btn-sm" data-act="wa1">' + I('whats', 16) + 'WhatsApp</button><button class="btn btn-p btn-sm" data-act="newappt">' + I('cal', 16) + 'Agendar</button></div></div>' +
       (p.alertas.length ? '<div class="row wrap" style="gap:6px;margin-top:14px">' + p.alertas.map(function (x) { return '<span class="alert-chip">' + I('alert', 12) + esc(x) + '</span>'; }).join('') + '</div>' : '') + '</section>' +
       '<div class="ptabs" role="tablist">' + tabs.map(function (t) { return '<button role="tab" data-tab="' + t[0] + '" aria-selected="' + (ptab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
-      (!clin ? '<p class="small muted" style="margin:-8px 0 14px">' + I('lock', 14) + ' Perfil Recepção: dados clínicos (prontuário, odontograma, anamnese) ficam ocultos.</p>' : '') +
+      (!clin ? '<p class="small muted" style="margin:-8px 0 14px">' + I('lock', 14) + ' Perfil Recepção: dados clínicos (prontuário, odontograma, anamnese, fotos e radiografias) ficam ocultos.</p>' : '') +
       '<div role="tabpanel">' + TABP[ptab](p) + '</div>';
   };
   var TABP = {};
@@ -308,12 +309,12 @@
     var clin = R().clin;
     return '<div class="grid" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px" id="rgrid">' +
       '<div class="stack" style="gap:16px">' +
-      (clin ? aiBox('Resumo do paciente', '<p>' + esc(p.nome.split(' ')[0]) + ', ' + p.idade + ' anos. ' + (p.alertas.length ? '<strong>Atenção: ' + esc(p.alertas.join('; ')) + '.</strong> ' : '') + 'Último atendimento em ' + O.dmy(O.addDays(O.today(), p.ult)) + '. Plano em andamento: restaurações em resina nos dentes 36 e 46 (1 de 4 etapas concluída). Higiene regular; sangramento gengival leve relatado na última anamnese.</p>', '<button class="btn btn-o btn-sm" data-tab="evolucao">Ver evolução</button>') + '<p class="small muted" style="margin-top:-8px">Gerado a partir do prontuário. Confira antes de usar; não é diagnóstico.</p>' : '') +
+      (clin && p.novo ? aiBox('Resumo do paciente', '<p>Paciente novo, sem histórico na clínica. ' + (p.alertas.length ? '<strong>Atenção: ' + esc(p.alertas.join('; ')) + '.</strong> ' : '') + 'O resumo é gerado depois da primeira consulta, a partir da anamnese, do odontograma e da evolução.</p>', '') : '') + (clin && !p.novo ? aiBox('Resumo do paciente', '<p>' + esc(p.nome.split(' ')[0]) + ', ' + p.idade + ' anos. ' + (p.alertas.length ? '<strong>Atenção: ' + esc(p.alertas.join('; ')) + '.</strong> ' : '') + 'Último atendimento em ' + O.dmy(O.addDays(O.today(), p.ult)) + '. Plano em andamento: restaurações em resina nos dentes 36 e 46 (1 de 4 etapas concluída). Higiene regular; sangramento gengival leve relatado na última anamnese.</p>', '<button class="btn btn-o btn-sm" data-tab="evolucao">Ver evolução</button>') + '<p class="small muted" style="margin-top:-8px">Gerado a partir do prontuário. Confira antes de usar; não é diagnóstico.</p>' : '') +
       '<section class="card"><div class="card-h"><h3>Próximas consultas</h3></div><div class="stack" style="gap:8px">' +
-      AG.filter(function (a) { return a.p === p.id; }).map(function (a) { return '<div class="row between" style="font-size:14px"><span><strong>Hoje ' + a.h + '</strong> · ' + esc(a.proc) + '</span><span class="badge ' + ST[a.st][2] + '">' + ST[a.st][0] + '</span></div>'; }).join('') +
+      (AG.filter(function (a) { return a.p === p.id; }).length ? '' : '<p class="small muted">Nenhuma consulta marcada.</p>') + AG.filter(function (a) { return a.p === p.id; }).map(function (a) { return '<div class="row between" style="font-size:14px"><span><strong>Hoje ' + a.h + '</strong> · ' + esc(a.proc) + '</span><span class="badge ' + ST[a.st][2] + '">' + ST[a.st][0] + '</span></div>'; }).join('') +
       '<div class="row between small muted"><span>Retorno semestral</span><span>' + O.dmy(O.addDays(O.today(), Math.max(p.retorno, 0) + 30)) + '</span></div></div></section></div>' +
       '<section class="card"><div class="card-h"><h3>Cadastro</h3><button class="btn btn-g btn-sm" data-act="soon">Editar</button></div><dl style="margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:14px">' +
-      [['CPF', '***.482.317-**'], ['Nascimento', '14/03/' + (2026 - p.idade)], ['Telefone', p.tel], ['Convênio', p.conv], ['Origem', p.origem], ['Responsável', p.idade < 18 ? (p.alertas[0] || '').replace('Menor: resp. ', '') : '—'], ['Consentimento LGPD', '<span class="badge b-ok">Assinado</span>']].map(function (r) { return '<dt class="muted">' + r[0] + '</dt><dd style="margin:0;font-weight:500">' + r[1] + '</dd>'; }).join('') + '</dl></section></div>';
+      [['CPF', p.cpf ? p.cpf.replace(/^(\d{3})\.(\d{3})\.(\d{3})-(\d{2})$/, '***.$2.$3-**') : '***.482.317-**'], ['Nascimento', p.nasc ? fmtD(p.nasc) : '14/03/' + (2026 - p.idade)], ['Telefone', p.tel], ['E-mail', esc(p.email || '—')], ['Convênio', p.conv + (p.cart ? ' · nº ' + esc(p.cart) : '')], ['Origem', p.origem], ['Responsável', p.resp ? esc(p.resp) : p.idade < 18 ? (p.alertas[0] || '').replace('Menor: resp. ', '') : '—'], ['Consentimento LGPD', '<span class="badge b-ok">' + (p.novo ? 'Autorizado no cadastro' : 'Assinado') + '</span>']].map(function (r) { return '<dt class="muted">' + r[0] + '</dt><dd style="margin:0;font-weight:500">' + r[1] + '</dd>'; }).join('') + '</dl></section></div>';
   };
 
   /* odontograma por face — FDI, permanente e decídua */
@@ -322,7 +323,7 @@
   var toolColor = function (k) { return (TOOLS.filter(function (t) { return t[0] === k; })[0] || [])[2]; };
   TABP.odonto = function (p) {
     var key = 'p' + p.id;
-    if (!S.odo[key]) S.odo[key] = p.id === 1 ? { 36: { f: { O: 'plan' } }, 46: { f: { O: 'plan' } }, 16: { f: { O: 'rest', M: 'rest' } }, 18: { w: 'ausente' }, 26: { w: 'canal', f: { O: 'rest' } } } : { 46: { w: 'implante' }, 14: { f: { O: 'carie' } }, 38: { w: 'ausente' } };
+    if (!S.odo[key]) S.odo[key] = p.novo ? {} : p.id === 1 ? { 36: { f: { O: 'plan' } }, 46: { f: { O: 'plan' } }, 16: { f: { O: 'rest', M: 'rest' } }, 18: { w: 'ausente' }, 26: { w: 'canal', f: { O: 'rest' } } } : { 46: { w: 'implante' }, 14: { f: { O: 'carie' } }, 38: { w: 'ausente' } };
     var data = S.odo[key];
     var rows = odoMode === 'perm' ? [[18, 17, 16, 15, 14, 13, 12, 11], [21, 22, 23, 24, 25, 26, 27, 28], [48, 47, 46, 45, 44, 43, 42, 41], [31, 32, 33, 34, 35, 36, 37, 38]] : [[55, 54, 53, 52, 51], [61, 62, 63, 64, 65], [85, 84, 83, 82, 81], [71, 72, 73, 74, 75]];
     var tooth = function (n) {
@@ -349,13 +350,20 @@
       '<span class="small muted">Escolha a marcação e clique na face do dente (V, L, M, D, O/I). Clique no centro com "Ausente", "Implante", "Coroa" ou "Canal" para marcar o dente todo.</span></div>' +
       '<div class="tools" role="toolbar" aria-label="Marcações">' + TOOLS.map(function (t) { return '<button data-tool="' + t[0] + '" aria-pressed="' + (odoTool === t[0]) + '"><span class="sw" style="background:' + t[2] + '"></span>' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div class="odo">' + arch(rows[0], rows[1]) + '<div style="height:10px"></div>' + arch(rows[2], rows[3]) + '</div>' +
-      '<div class="row between wrap"><p class="small muted">' + (marks.length ? 'Marcações: ' + esc(marks.join(' · ')) : 'Nenhuma marcação.') + '</p><button class="btn btn-p btn-sm" data-act="plan">Gerar plano de tratamento</button></div></section>';
+      odoImgs(p) + '<div class="row between wrap"><p class="small muted">' + (marks.length ? 'Marcações: ' + esc(marks.join(' · ')) : 'Nenhuma marcação.') + '</p><button class="btn btn-p btn-sm" data-act="plan">Gerar plano de tratamento</button></div></section>';
+  };
+
+  var odoImgs = function (p) {
+    var cnt = {};
+    M.list(p.id).forEach(function (r) { if (r.arquivada || !(M.TIPOS[r.tipo] || {}).clin) return; var s = String(r.dentes || ''), m = s.match(/(\d{2})\s*a\s*(\d{2})/); if (m) { cnt[m[1] + '–' + m[2]] = (cnt[m[1] + '–' + m[2]] || 0) + 1; return; } s.split(/[^\d]+/).filter(function (x) { return x.length === 2; }).forEach(function (n) { cnt[n] = (cnt[n] || 0) + 1; }); });
+    var ks = Object.keys(cnt).sort();
+    return ks.length ? '<div class="row wrap" style="gap:6px;align-items:center"><span class="small muted">Imagens por dente:</span>' + ks.map(function (n) { return '<button class="chip" style="min-height:34px" data-odoimg="' + n.slice(0, 2) + '">' + n + ' (' + cnt[n] + ')</button>'; }).join('') + '</div>' : '';
   };
 
   /* evolução clínica: assinada, imutável, com ditado por voz + organização por IA */
   TABP.evolucao = function (p) {
     var key = 'p' + p.id;
-    if (!S.evo[key]) S.evo[key] = [
+    if (!S.evo[key]) S.evo[key] = p.novo ? [] : [
       { d: O.dmy(O.addDays(O.today(), p.ult)), by: 'Dra. Hemanuelly Brito', t: 'S: Paciente relata sensibilidade ao frio na região posterior inferior esquerda.\nO: Cárie em esmalte/dentina na face oclusal do 36 e 46, vistas na radiografia. Gengiva com sangramento leve à sondagem.\nA: Cáries ativas 36 e 46. Gengivite leve.\nP: Profilaxia realizada. Orientação de higiene. Agendar restaurações em resina 36 e 46.', h: 'a3f9…e21c' }
     ];
     return '<div class="grid" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px" id="egrid">' +
@@ -365,26 +373,366 @@
       '<label class="check"><input type="checkbox" id="evok"><span>Revisei o texto. Ele descreve o atendimento realizado.</span></label>' +
       '<div class="row wrap" style="justify-content:space-between"><span class="small muted">Depois de assinada, a evolução não pode ser editada (só complementada).</span><button class="btn btn-p" id="evsign" disabled>' + I('lock', 16) + 'Assinar evolução</button></div>' +
       '<p class="ai-note">O ditado e a organização por IA são rascunhos. A responsabilidade e a assinatura são do profissional.</p></section>' +
-      '<section class="card"><div class="card-h"><h3>Histórico</h3><span class="small muted">' + S.evo[key].length + ' registro' + (S.evo[key].length > 1 ? 's' : '') + '</span></div><div class="evo">' +
+      '<section class="card"><div class="card-h"><h3>Histórico</h3><span class="small muted">' + S.evo[key].length + ' registro' + (S.evo[key].length === 1 ? '' : 's') + '</span></div>' + (S.evo[key].length ? '' : '<p class="small muted">Nenhuma evolução registrada ainda.</p>') + '<div class="evo">' +
       S.evo[key].slice().reverse().map(function (e) { return '<div class="it"><div class="row between wrap"><strong>' + e.d + ' · ' + esc(e.by) + '</strong><span class="badge b-ok">' + I('lock', 12) + 'Assinada</span></div><p style="white-space:pre-line;font-size:14px;margin-top:6px">' + esc(e.t) + '</p><p class="hash" style="margin-top:6px">Assinatura digital · hash ' + e.h + '</p></div>'; }).join('') +
       '</div></section></div>';
   };
   TABP.anamnese = function (p) {
     var q = [['Alergias', p.alertas.filter(function (a) { return /Alergia/.test(a); }).join(', ').replace('Alergia: ', '') || 'Nega'], ['Anticoagulante / AAS', /Anticoag/.test(p.alertas.join()) ? 'Sim · varfarina 5 mg' : 'Não'], ['Diabetes', /Diabetes/.test(p.alertas.join()) ? 'Sim · tipo 2, controlada' : 'Não'], ['Pressão alta / cardiopatia', /Hipertenso/.test(p.alertas.join()) ? 'Sim · losartana 50 mg' : 'Não'], ['Gestação / amamentação', /Gestante/.test(p.alertas.join()) ? 'Sim · 22 semanas' : 'Não'], ['Fumante', /Fumante/.test(p.alertas.join()) ? 'Sim · 10 cigarros/dia' : 'Não'], ['Sangramento gengival', 'Às vezes, ao escovar']];
-    return '<section class="card"><div class="card-h"><h3>Anamnese</h3><span class="badge b-info">Preenchida pelo paciente no portal · ' + O.dmy(O.addDays(O.today(), -2)) + '</span></div><div class="table-wrap" style="box-shadow:none"><table><tbody>' +
+    return '<section class="card"><div class="card-h"><h3>Anamnese</h3>' + (p.novo ? '<span class="badge b-warn">Informada no cadastro · aguardando ficha completa do paciente</span>' : '<span class="badge b-info">Preenchida pelo paciente no portal · ' + O.dmy(O.addDays(O.today(), -2)) + '</span>') + '</div><div class="table-wrap" style="box-shadow:none"><table><tbody>' +
       q.map(function (r) { var alert = !/^(Não|Nega)/.test(r[1]) && r[0] !== 'Sangramento gengival'; return '<tr><td class="muted" style="width:40%">' + r[0] + '</td><td><strong' + (alert ? ' style="color:var(--bad)"' : '') + '>' + esc(r[1]) + '</strong>' + (alert ? ' <span class="alert-chip" style="margin-left:6px">alerta</span>' : '') + '</td></tr>'; }).join('') +
       '</tbody></table></div><p class="small muted" style="margin-top:10px">Respostas com alerta aparecem no topo do prontuário e na agenda.</p></section>';
-  };
-  TABP.imagens = function () {
-    var im = [['Panorâmica', -21], ['Periapical 36', -21], ['Periapical 46', -21], ['Foto intraoral frontal', -21], ['Panorâmica', -400]];
-    return '<div class="row between wrap" style="margin-bottom:12px"><span class="small muted">Arraste para comparar imagens de datas diferentes.</span><button class="btn btn-o btn-sm" data-act="soon">' + I('plus', 16) + 'Enviar imagem</button></div><div class="grid g4">' +
-      im.map(function (x) { return '<figure class="card" style="margin:0;padding:10px"><div class="ph" style="aspect-ratio:4/3;background:linear-gradient(135deg,#1d2b30,#3a4a50);border:0;color:#9fb3b8;border-radius:10px;display:flex;align-items:center;justify-content:center">' + I('tooth', 34) + '</div><figcaption class="small" style="margin-top:8px"><strong>' + x[0] + '</strong><br><span class="muted">' + O.dmy(O.addDays(O.today(), x[1])) + '</span></figcaption></figure>'; }).join('') + '</div>' +
-      '<div style="margin-top:16px">' + aiBox('Análise assistida de radiografia (em breve)', 'Na versão final, a IA destaca na imagem possíveis cáries, perda óssea e restaurações com problema, como uma segunda opinião. O diagnóstico continua sendo do dentista.', '') + '</div>';
   };
   TABP.fin = function (p) {
     var mine = REC.filter(function (r) { return r.p === p.id; });
     return '<div class="table-wrap"><table><thead><tr><th>Descrição</th><th>Vencimento</th><th>Forma</th><th>Valor</th><th>Situação</th></tr></thead><tbody>' +
       (mine.length ? mine.map(recRow).join('') : '<tr><td colspan="5" class="muted">Sem lançamentos.</td></tr>') + '</tbody></table></div>';
+  };
+
+  /* ================= imagens do prontuário ================= */
+  var M = window.OFMedia;
+  var imgF = { tipo: 'all', etapa: 'all', dente: '', arq: false }, imgSel = [];
+  var docOnly = function () { return !R().clin; };
+  var audit = function (acao, nomePac) {
+    var d = new Date();
+    S.aud = S.aud || [];
+    S.aud.push([O.pad(d.getHours()) + ':' + O.pad(d.getMinutes()), R().cargo + ' · ' + R().nome.split(' ').slice(0, R().nome.indexOf('Dra.') === 0 ? 2 : 1).join(' '), acao, nomePac || '—']);
+    if (S.aud.length > 60) S.aud.shift();
+    save();
+  };
+  var avHTML = function (p, cls) {
+    var u = M.avatar(p.id);
+    return u ? '<img class="av ' + (cls || '') + '" src="' + u + '" alt="" style="object-fit:cover;padding:0">' : '<span class="av ' + (cls || '') + '">' + O.initials(p.nome) + '</span>';
+  };
+  var fmtD = function (iso) { var p = String(iso).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : iso; };
+  var isoToday = function () { var d = new Date(); return d.getFullYear() + '-' + O.pad(d.getMonth() + 1) + '-' + O.pad(d.getDate()); };
+  var tiposVis = function () { return Object.keys(M.TIPOS).filter(function (k) { return docOnly() ? M.TIPOS[k].doc : true; }); };
+  var matchDente = function (rec, q) {
+    if (!q) return true;
+    var s = String(rec.dentes || ''), m = s.match(/(\d{2})\s*a\s*(\d{2})/);
+    if (s.split(/[^\d]+/).indexOf(q) >= 0) return true;
+    if (m) { var a = +m[1], b = +m[2], n = +q; var qa = Math.floor(a / 10), qb = Math.floor(b / 10), qn = Math.floor(n / 10); if (qa === qb) return qn === qa && n >= Math.min(a, b) && n <= Math.max(a, b); return (qn === qa && n <= a) || (qn === qb && n <= b); }
+    return false;
+  };
+  var imgsOf = function (p) {
+    return M.list(p.id).filter(function (r) {
+      var t = M.TIPOS[r.tipo] || {};
+      if (docOnly() && !t.doc) return false;
+      if (!imgF.arq && r.arquivada) return false;
+      if (imgF.tipo === 'rx' && !t.rx) return false;
+      if (imgF.tipo === 'foto' && !t.foto) return false;
+      if (imgF.tipo === 'doc' && !t.doc) return false;
+      if (imgF.etapa !== 'all' && r.etapa !== imgF.etapa) return false;
+      return matchDente(r, imgF.dente);
+    }).sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : (a.criado < b.criado ? 1 : -1); });
+  };
+
+  TABP.imagens = function (p) {
+    var list = imgsOf(p), totAll = M.list(p.id).filter(function (r) { return !docOnly() || (M.TIPOS[r.tipo] || {}).doc; }).length;
+    imgSel = imgSel.filter(function (id) { return list.some(function (r) { return r.id === id; }); });
+    var groups = {}; list.forEach(function (r) { (groups[r.data] = groups[r.data] || []).push(r); });
+    var thumb = function (r) {
+      var t = M.TIPOS[r.tipo] || { nome: r.tipo }, sel = imgSel.indexOf(r.id) >= 0, pdf = r.mime === 'application/pdf';
+      return '<figure class="card imgcard' + (sel ? ' sel' : '') + (r.arquivada ? ' arch' : '') + '" style="margin:0;padding:8px">' +
+        '<button class="imgthumb' + (t.rx ? ' rx' : '') + '" data-view="' + r.id + '" aria-label="Abrir ' + esc(t.nome) + ' de ' + fmtD(r.data) + '">' +
+        (pdf ? '<span class="pdf">' + I('doc', 34) + '<span>PDF</span></span>' : '<img src="' + M.url(r) + '" alt="" loading="lazy">') + '</button>' +
+        (!docOnly() && !pdf ? '<label class="imgpick" title="Selecionar para comparar"><input type="checkbox" data-pick="' + r.id + '"' + (sel ? ' checked' : '') + '><span>Comparar</span></label>' : '') +
+        '<figcaption style="margin-top:8px;display:flex;flex-direction:column;gap:4px"><strong style="font-size:13px">' + esc(t.nome) + '</strong>' +
+        '<span class="small muted">' + (r.dentes ? 'Dente ' + esc(r.dentes) : 'Sem dente') + '</span>' +
+        '<span class="row wrap" style="gap:4px">' + (r.etapa ? '<span class="badge b-info">' + M.ETAPAS[r.etapa] + '</span>' : '') + (r.mkt ? '<span class="badge b-ok" title="Termo de uso de imagem assinado">Divulgação autorizada</span>' : '') + (r.exemplo ? '<span class="badge b-neutral">Exemplo</span>' : '') + (r.arquivada ? '<span class="badge b-warn">Arquivada</span>' : '') + '</span></figcaption></figure>';
+    };
+    var chip = function (k, l) { return '<button class="chip" data-imgf="tipo" data-v="' + k + '" aria-pressed="' + (imgF.tipo === k) + '">' + l + '</button>'; };
+    return '<div class="stack" id="imgzone" style="gap:14px">' +
+      '<div class="row between wrap"><div class="stack" style="gap:2px"><strong>' + (docOnly() ? 'Documentos do paciente' : 'Imagens clínicas') + '</strong><span class="small muted">' + totAll + ' arquivo' + (totAll === 1 ? '' : 's') + ' · ' + I('lock', 12) + ' armazenamento privado, cada acesso fica no log</span></div>' +
+      '<div class="row wrap" style="gap:8px">' + (!docOnly() ? '<button class="btn btn-o btn-sm" data-act="cmp"' + (imgSel.length === 2 ? '' : ' disabled') + '>' + I('right', 16) + 'Comparar (' + imgSel.length + '/2)</button>' : '') +
+      '<label class="btn btn-o btn-sm" style="cursor:pointer">' + I('cam', 16) + 'Câmera<input type="file" accept="image/*" capture="environment" data-up="cam" hidden></label>' +
+      '<label class="btn btn-p btn-sm" style="cursor:pointer">' + I('plus', 16) + 'Enviar ' + (docOnly() ? 'documentos' : 'imagens') + '<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple data-up="files" hidden></label></div></div>' +
+      (!docOnly() ? '<div class="row wrap" style="gap:8px">' + chip('all', 'Todas') + chip('foto', 'Fotos') + chip('rx', 'Radiografias') + chip('doc', 'Documentos') +
+        '<label class="sr" for="imgEt" style="position:absolute;left:-999px">Etapa</label><select class="select" id="imgEt" style="width:auto;min-height:40px"><option value="all">Todas as etapas</option>' + Object.keys(M.ETAPAS).filter(Boolean).map(function (k) { return '<option value="' + k + '"' + (imgF.etapa === k ? ' selected' : '') + '>' + M.ETAPAS[k] + '</option>'; }).join('') + '</select>' +
+        '<label class="sr" for="imgDe" style="position:absolute;left:-999px">Dente</label><input class="input" id="imgDe" inputmode="numeric" maxlength="2" placeholder="Dente (ex.: 36)" value="' + esc(imgF.dente) + '" style="width:150px;min-height:40px">' +
+        '<label class="check" style="align-items:center"><input type="checkbox" id="imgArq"' + (imgF.arq ? ' checked' : '') + '><span>Mostrar arquivadas</span></label>' +
+        (imgF.tipo !== 'all' || imgF.etapa !== 'all' || imgF.dente || imgF.arq ? '<button class="btn btn-g btn-sm" data-act="imgclear">Limpar filtros</button>' : '') + '</div>' : '') +
+      (list.length
+        ? Object.keys(groups).sort().reverse().map(function (d) { return '<section class="stack" style="gap:8px"><h3 class="small muted" style="font-size:13px;text-transform:uppercase;letter-spacing:.06em">' + fmtD(d) + ' · ' + groups[d].length + ' arquivo' + (groups[d].length > 1 ? 's' : '') + '</h3><div class="imggrid">' + groups[d].map(thumb).join('') + '</div></section>'; }).join('')
+        : '<label class="drop" for="dropIn"><span class="av lg" style="border-radius:16px">' + I('plus', 26) + '</span><strong>' + (totAll ? 'Nenhum arquivo com esses filtros' : 'Arraste ' + (docOnly() ? 'documentos' : 'fotos, radiografias ou PDFs') + ' para cá') + '</strong><span class="small muted">ou clique para escolher · também dá para colar um print com Ctrl+V</span><input id="dropIn" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple data-up="files" hidden></label>') +
+      '<p class="small muted">Demonstração: as imagens enviadas ficam guardadas só neste navegador. Fotos são reduzidas e têm os dados ocultos (como localização do celular) removidos no envio.</p>' +
+      (!docOnly() ? aiBox('Análise assistida de radiografia (em breve)', 'Na versão final, a IA destaca na imagem possíveis cáries, perda óssea e restaurações com problema, como uma segunda opinião. O diagnóstico continua sendo do dentista.', '') : '') +
+      '</div>';
+  };
+
+  /* janela de envio: classifica cada arquivo antes de salvar */
+  var uploadModal = function (p, files) {
+    files = Array.prototype.slice.call(files || []);
+    if (!files.length) return;
+    var tipos = tiposVis(), defT = docOnly() ? 'doc_id' : 'intraoral';
+    var rows = files.map(function (f, i) {
+      var isImg = /^image\//.test(f.type);
+      return { f: f, i: i, url: isImg ? URL.createObjectURL(f) : '', tipo: f.type === 'application/pdf' ? (docOnly() ? 'doc_outro' : 'doc_outro') : defT, data: isoToday(), dentes: '', etapa: '', mkt: false };
+    });
+    var optT = function (v) { return tipos.map(function (k) { return '<option value="' + k + '"' + (v === k ? ' selected' : '') + '>' + M.TIPOS[k].nome + '</option>'; }).join(''); };
+    var optE = function (v) { return Object.keys(M.ETAPAS).map(function (k) { return '<option value="' + k + '"' + (v === k ? ' selected' : '') + '>' + M.ETAPAS[k] + '</option>'; }).join(''); };
+    var rowHTML = function (r) {
+      var t = M.TIPOS[r.tipo] || {};
+      return '<div class="uprow" data-row="' + r.i + '">' +
+        '<div class="upthumb">' + (r.url ? '<img src="' + r.url + '" alt="">' : I('doc', 26)) + '</div>' +
+        '<div class="stack" style="gap:8px;min-width:0"><div class="row between" style="gap:8px"><strong class="small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.f.name || 'imagem colada') + '</strong><span class="small muted">' + M.kb(r.f.size) + '</span></div>' +
+        '<div class="upfields"><label class="field small"><span class="row" style="gap:6px;min-height:20px">Tipo' + (r.auto ? '<span class="badge b-ai" title="Imagem em tons de cinza" style="padding:1px 8px">sugerido</span>' : '') + '</span><select class="select" data-k="tipo">' + optT(r.tipo) + '</select></label>' +
+        '<label class="field small">Data<input class="input" type="date" data-k="data" value="' + r.data + '" max="' + isoToday() + '"></label>' +
+        (!t.doc ? '<label class="field small">Dente(s)<input class="input" data-k="dentes" placeholder="ex.: 36 ou 13 a 23" value="' + esc(r.dentes) + '"></label><label class="field small">Etapa<select class="select" data-k="etapa">' + optE(r.etapa) + '</select></label>' : '') + '</div>' +
+        (t.foto ? '<label class="check small"><input type="checkbox" data-k="mkt"' + (r.mkt ? ' checked' : '') + '><span>Paciente assinou o <strong>termo de uso de imagem</strong> e esta foto pode ser usada em divulgação</span></label>' : '') +
+        '<p class="small up-err" role="alert" style="color:var(--bad)" hidden></p></div>' +
+        '<button class="icon-btn" data-rm="' + r.i + '" aria-label="Remover da lista">' + I('x', 16) + '</button></div>';
+    };
+    modal('<div class="row between" style="margin-bottom:6px"><h2 style="font-size:20px">' + (docOnly() ? 'Enviar documentos' : 'Enviar imagens') + ' · ' + esc(p.nome.split(' ').slice(0, 2).join(' ')) + '</h2><button class="icon-btn" data-close aria-label="Fechar">' + I('x', 18) + '</button></div>' +
+      '<p class="small muted" style="margin-bottom:14px">Confira a classificação de cada arquivo. Ela é usada nos filtros, no odontograma e na comparação antes e depois.</p>' +
+      (rows.length > 1 && !docOnly() ? '<div class="card" style="box-shadow:none;padding:12px;margin-bottom:12px"><div class="upfields"><label class="field small">Tipo para todos<select class="select" id="allT"><option value="">—</option>' + optT('') + '</select></label><label class="field small">Dente(s) para todos<input class="input" id="allD" placeholder="ex.: 36"></label><label class="field small">Etapa para todos<select class="select" id="allE"><option value="-">—</option>' + optE('-') + '</select></label><div class="field small" style="justify-content:flex-end"><button class="btn btn-o btn-sm" id="allA" type="button">Aplicar a todos</button></div></div></div>' : '') +
+      '<div class="stack" id="uplist" style="gap:10px">' + rows.map(rowHTML).join('') + '</div>' +
+      '<div class="row wrap" style="justify-content:flex-end;margin-top:16px"><button class="btn btn-g" data-close>Cancelar</button><button class="btn btn-p" id="upsave">Salvar ' + rows.length + ' arquivo' + (rows.length > 1 ? 's' : '') + '</button></div>',
+      function (el, close) {
+        el.querySelector('.modal').classList.add('wide');
+        var live = rows.slice();
+        var redraw = function () {
+          el.querySelector('#uplist').innerHTML = live.map(rowHTML).join('');
+          el.querySelector('#upsave').textContent = 'Salvar ' + live.length + ' arquivo' + (live.length > 1 ? 's' : '');
+          el.querySelector('#upsave').disabled = !live.length;
+          wire();
+        };
+        var wire = function () {
+          el.querySelectorAll('[data-row]').forEach(function (rw) {
+            var r = live.filter(function (x) { return x.i === +rw.dataset.row; })[0];
+            rw.querySelectorAll('[data-k]').forEach(function (inp) {
+              inp.addEventListener('change', function () { r[inp.dataset.k] = inp.type === 'checkbox' ? inp.checked : inp.value; if (inp.dataset.k === 'tipo') { r.touched = true; r.auto = false; if (!(M.TIPOS[r.tipo] || {}).foto) r.mkt = false; redraw(); } });
+              inp.addEventListener('input', function () { if (inp.type !== 'checkbox') r[inp.dataset.k] = inp.value; });
+            });
+          });
+          el.querySelectorAll('[data-rm]').forEach(function (b) { b.addEventListener('click', function () { live = live.filter(function (x) { return x.i !== +b.dataset.rm; }); if (!live.length) close(); else redraw(); }); });
+        };
+        wire();
+        /* sugere o tipo: imagem em tons de cinza = radiografia (larga = panorâmica) */
+        if (!docOnly()) live.forEach(function (r) {
+          if (!r.url) return;
+          var im = new Image();
+          im.onload = function () {
+            try {
+              var c = document.createElement('canvas'); c.width = c.height = 24; var g = c.getContext('2d'); g.drawImage(im, 0, 0, 24, 24);
+              var d = g.getImageData(0, 0, 24, 24).data, sat = 0;
+              for (var k = 0; k < d.length; k += 4) sat += Math.max(d[k], d[k + 1], d[k + 2]) - Math.min(d[k], d[k + 1], d[k + 2]);
+              if (sat / (d.length / 4) < 12 && r.tipo === defT && !r.touched) { r.tipo = im.naturalWidth / im.naturalHeight > 1.8 ? 'panoramica' : 'periapical'; r.auto = true; redraw(); }
+            } catch (e) {}
+          };
+          im.src = r.url;
+        });
+        var allA = el.querySelector('#allA');
+        if (allA) allA.addEventListener('click', function () {
+          var t = el.querySelector('#allT').value, d = el.querySelector('#allD').value.trim(), e = el.querySelector('#allE').value;
+          live.forEach(function (r) { if (t) r.tipo = t; if (d) r.dentes = d; if (e !== '-') r.etapa = e; });
+          redraw();
+        });
+        el.querySelector('#upsave').addEventListener('click', function () {
+          var b = this; b.disabled = true; b.innerHTML = '<span class="spin"></span>Processando…';
+          var ok = 0, fails = [];
+          var seq = live.reduce(function (pr, r) {
+            return pr.then(function () {
+              return M.add(p.id, r.f, { tipo: r.tipo, data: r.data, dentes: (M.TIPOS[r.tipo] || {}).doc ? '' : r.dentes.trim(), etapa: (M.TIPOS[r.tipo] || {}).doc ? '' : r.etapa, mkt: r.mkt, by: R().nome })
+                .then(function () { ok++; r.done = true; }, function (err) { fails.push([r, err.message]); });
+            });
+          }, Promise.resolve());
+          seq.then(function () {
+            if (ok) audit('Enviou ' + ok + ' ' + (docOnly() ? (ok > 1 ? 'documentos' : 'documento') : (ok > 1 ? 'imagens' : 'imagem')), p.nome);
+            rows.forEach(function (r) { if (r.url) URL.revokeObjectURL(r.url); });
+            if (!fails.length) { close(); O.toast(ok + ' arquivo' + (ok > 1 ? 's salvos' : ' salvo') + ' no prontuário.'); ptab = 'imagens'; render(); return; }
+            live = fails.map(function (x) { return x[0]; }); redraw();
+            fails.forEach(function (x) { var e = el.querySelector('[data-row="' + x[0].i + '"] .up-err'); if (e) { e.hidden = false; e.textContent = x[1]; } });
+            if (ok) { O.toast(ok + ' salvo(s). Corrija os que falharam ou remova da lista.'); render(); }
+          });
+        });
+      });
+  };
+
+  /* visualizador: zoom, arrastar, brilho, contraste, inverter (RX) */
+  var viewer = function (p, id) {
+    var list = imgsOf(p).filter(function (r) { return r.mime !== 'application/pdf'; }), idx = Math.max(0, list.map(function (r) { return r.id; }).indexOf(id));
+    var rec = M.get(id);
+    if (rec && rec.mime === 'application/pdf') { window.open(M.url(rec), '_blank', 'noopener'); audit('Abriu documento', p.nome); return; }
+    var st = { z: 1, x: 0, y: 0, br: 100, ct: 100, inv: false };
+    modal('<div id="vw"></div>', function (el, close) {
+      el.querySelector('.modal').classList.add('wide', 'viewer');
+      var draw = function () {
+        var r = list[idx], t = M.TIPOS[r.tipo] || { nome: r.tipo };
+        el.querySelector('#vw').innerHTML =
+          '<div class="row between" style="margin-bottom:12px;gap:8px"><div><h2 style="font-size:18px">' + esc(t.nome) + (r.dentes ? ' · dente ' + esc(r.dentes) : '') + '</h2><p class="small muted">' + fmtD(r.data) + (r.etapa ? ' · ' + M.ETAPAS[r.etapa] : '') + ' · ' + (idx + 1) + ' de ' + list.length + '</p></div><button class="icon-btn" data-close aria-label="Fechar">' + I('x', 18) + '</button></div>' +
+          '<div class="vgrid"><div class="vstage' + (t.rx ? ' rx' : '') + '" id="vst"><img id="vimg" src="' + M.url(r) + '" alt="' + esc(t.nome) + '" draggable="false">' +
+          (list.length > 1 ? '<button class="vnav l icon-btn" data-nav="-1" aria-label="Anterior">' + I('left', 18) + '</button><button class="vnav r icon-btn" data-nav="1" aria-label="Próxima">' + I('right', 18) + '</button>' : '') + '</div>' +
+          '<aside class="stack" style="gap:14px">' +
+          '<div class="stack" style="gap:8px"><span class="field">Zoom</span><div class="row" style="gap:6px"><button class="icon-btn" data-z="-1" aria-label="Diminuir zoom">−</button><span class="tnum small" id="zl" style="min-width:48px;text-align:center">' + Math.round(st.z * 100) + '%</span><button class="icon-btn" data-z="1" aria-label="Aumentar zoom">+</button><button class="btn btn-g btn-sm" data-z="0">Ajustar</button></div></div>' +
+          '<label class="field">Brilho <input type="range" min="40" max="180" value="' + st.br + '" data-f="br"></label>' +
+          '<label class="field">Contraste <input type="range" min="40" max="220" value="' + st.ct + '" data-f="ct"></label>' +
+          (t.rx ? '<label class="check"><input type="checkbox" data-f="inv"' + (st.inv ? ' checked' : '') + '><span>Inverter (negativo)</span></label>' : '') +
+          '<div class="card" style="box-shadow:none;padding:12px"><dl class="small" style="margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px"><dt class="muted">Enviado por</dt><dd style="margin:0">' + esc(r.by || '—') + '</dd><dt class="muted">Arquivo</dt><dd style="margin:0">' + (r.w ? r.w + '×' + r.h + ' px' : '') + (r.size ? ' · ' + M.kb(r.size) : '') + '</dd>' + (r.nota ? '<dt class="muted">Nota</dt><dd style="margin:0">' + esc(r.nota) + '</dd>' : '') + '</dl></div>' +
+          ((M.TIPOS[r.tipo] || {}).foto ? '<label class="check small"><input type="checkbox" id="vmkt"' + (r.mkt ? ' checked' : '') + (r.exemplo ? ' disabled' : '') + '><span>Termo de uso de imagem assinado · pode ir para divulgação</span></label>' : '') +
+          '<div class="row wrap" style="gap:8px"><button class="btn btn-o btn-sm" data-act="vdl">' + I('download', 16) + 'Baixar</button>' + (r.exemplo ? '' : '<button class="btn btn-g btn-sm" data-act="varq" style="color:var(--' + (r.arquivada ? 'ok' : 'bad') + ')">' + (r.arquivada ? 'Restaurar' : 'Arquivar') + '</button>') + '</div>' +
+          '<p class="small muted">Imagens não são apagadas: o prontuário é guardado por 20 anos (CFO). Arquivar só tira da lista.</p></aside></div>';
+        apply(); wireV();
+      };
+      var apply = function () {
+        var im = el.querySelector('#vimg'); if (!im) return;
+        im.style.transform = 'translate(' + st.x + 'px,' + st.y + 'px) scale(' + st.z + ')';
+        im.style.filter = 'brightness(' + st.br + '%) contrast(' + st.ct + '%)' + (st.inv ? ' invert(1)' : '');
+        var zl = el.querySelector('#zl'); if (zl) zl.textContent = Math.round(st.z * 100) + '%';
+        el.querySelector('#vst').style.cursor = st.z > 1 ? 'grab' : 'zoom-in';
+      };
+      var go = function (d) { idx = (idx + d + list.length) % list.length; st.z = 1; st.x = st.y = 0; audit('Visualizou imagem', p.nome); draw(); };
+      var wireV = function () {
+        el.querySelectorAll('[data-nav]').forEach(function (b) { b.addEventListener('click', function () { go(+b.dataset.nav); }); });
+        el.querySelectorAll('[data-z]').forEach(function (b) { b.addEventListener('click', function () { var v = +b.dataset.z; if (!v) { st.z = 1; st.x = st.y = 0; } else st.z = Math.min(6, Math.max(1, st.z + v * .5)); if (st.z === 1) { st.x = st.y = 0; } apply(); }); });
+        el.querySelectorAll('[data-f]').forEach(function (i) { i.addEventListener('input', function () { st[i.dataset.f] = i.type === 'checkbox' ? i.checked : +i.value; apply(); }); i.addEventListener('change', function () { st[i.dataset.f] = i.type === 'checkbox' ? i.checked : +i.value; apply(); }); });
+        var mk = el.querySelector('#vmkt');
+        if (mk) mk.addEventListener('change', function () { M.update(list[idx].id, { mkt: mk.checked }); audit(mk.checked ? 'Autorizou imagem para divulgação' : 'Retirou autorização de divulgação', p.nome); O.toast(mk.checked ? 'Marcada como autorizada para divulgação.' : 'Autorização de divulgação retirada.'); });
+        var vdl = el.querySelector('[data-act="vdl"]');
+        vdl.addEventListener('click', function () { var r = list[idx], a = document.createElement('a'); a.href = M.url(r); a.download = (p.nome.split(' ')[0] + '-' + r.tipo + '-' + r.data + '.jpg').toLowerCase(); document.body.appendChild(a); a.click(); a.remove(); audit('Baixou imagem', p.nome); });
+        var va = el.querySelector('[data-act="varq"]');
+        if (va) va.addEventListener('click', function () { var r = list[idx]; M.update(r.id, { arquivada: !r.arquivada }); audit(r.arquivada ? 'Arquivou imagem' : 'Restaurou imagem', p.nome); O.toast(r.arquivada ? 'Imagem arquivada. Continua no prontuário.' : 'Imagem restaurada.'); close(); render(); });
+        var stg = el.querySelector('#vst'), drag = null;
+        stg.addEventListener('wheel', function (e) { e.preventDefault(); st.z = Math.min(6, Math.max(1, st.z + (e.deltaY < 0 ? .25 : -.25))); if (st.z === 1) st.x = st.y = 0; apply(); }, { passive: false });
+        stg.addEventListener('dblclick', function () { st.z = st.z > 1 ? 1 : 2.5; st.x = st.y = 0; apply(); });
+        stg.addEventListener('pointerdown', function (e) { if (st.z <= 1 || e.target.closest('button')) return; drag = { x: e.clientX - st.x, y: e.clientY - st.y }; stg.setPointerCapture(e.pointerId); stg.style.cursor = 'grabbing'; });
+        stg.addEventListener('pointermove', function (e) { if (!drag) return; st.x = e.clientX - drag.x; st.y = e.clientY - drag.y; apply(); });
+        stg.addEventListener('pointerup', function () { drag = null; apply(); });
+      };
+      var key = function (e) { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); };
+      document.addEventListener('keydown', key);
+      el.addEventListener('remove', function () { document.removeEventListener('keydown', key); });
+      audit('Visualizou imagem', p.nome);
+      draw();
+    });
+  };
+
+  /* comparação antes/depois de duas imagens */
+  var compare = function (p) {
+    var a = imgSel.map(M.get).filter(Boolean).sort(function (x, y) { return x.data < y.data ? -1 : 1; });
+    if (a.length !== 2) return;
+    var mode = 'slide', pos = 50;
+    modal('<div id="cmpw"></div>', function (el) {
+      el.querySelector('.modal').classList.add('wide');
+      var lbl = function (r) { return fmtD(r.data) + (r.etapa ? ' · ' + M.ETAPAS[r.etapa] : ''); };
+      var draw = function () {
+        el.querySelector('#cmpw').innerHTML = '<div class="row between wrap" style="margin-bottom:12px;gap:10px"><h2 style="font-size:18px">Comparar · ' + esc(p.nome.split(' ').slice(0, 2).join(' ')) + '</h2><div class="row" style="gap:8px"><div class="seg"><button data-m="slide" aria-pressed="' + (mode === 'slide') + '">Deslizar</button><button data-m="side" aria-pressed="' + (mode === 'side') + '">Lado a lado</button></div><button class="icon-btn" data-close aria-label="Fechar">' + I('x', 18) + '</button></div></div>' +
+          (mode === 'slide'
+            ? '<div class="cmp" style="aspect-ratio:' + (a[1].w || 4) + '/' + (a[1].h || 3) + '"><img src="' + M.url(a[0]) + '" alt="' + lbl(a[0]) + '"><div class="cmp-after" style="clip-path:inset(0 0 0 ' + pos + '%)"><img src="' + M.url(a[1]) + '" alt="' + lbl(a[1]) + '"></div><span class="cmp-tag" style="left:12px">' + lbl(a[0]) + '</span><span class="cmp-tag" style="right:12px">' + lbl(a[1]) + '</span><div class="cmp-line" style="left:' + pos + '%"><span>' + I('left', 14) + I('right', 14) + '</span></div><input type="range" min="0" max="100" step=".5" value="' + pos + '" aria-label="Comparar: arraste para os lados" class="cmp-range"></div>'
+            : '<div class="grid g2" style="gap:10px">' + a.map(function (r) { return '<figure style="margin:0"><img src="' + M.url(r) + '" alt="' + lbl(r) + '" style="width:100%;border-radius:12px;display:block;background:#000"><figcaption class="small muted" style="margin-top:6px">' + lbl(r) + '</figcaption></figure>'; }).join('') + '</div>') +
+          '<p class="small muted" style="margin-top:10px">' + esc((M.TIPOS[a[0].tipo] || {}).nome || '') + (a[0].dentes ? ' · dente ' + esc(a[0].dentes) : '') + ' · as imagens precisam ter o mesmo ângulo para a comparação ficar fiel.</p>';
+        el.querySelectorAll('[data-m]').forEach(function (b) { b.addEventListener('click', function () { mode = b.dataset.m; draw(); }); });
+        var rg = el.querySelector('.cmp-range');
+        if (rg) rg.addEventListener('input', function () { pos = +rg.value; el.querySelector('.cmp-after').style.clipPath = 'inset(0 0 0 ' + pos + '%)'; el.querySelector('.cmp-line').style.left = pos + '%'; });
+      };
+      audit('Comparou imagens', p.nome);
+      draw();
+    });
+  };
+
+  /* ================= cadastro de novo paciente ================= */
+  var cpfOk = function (v) {
+    var c = String(v).replace(/\D/g, '');
+    if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
+    var s = 0, i; for (i = 0; i < 9; i++) s += +c[i] * (10 - i);
+    var d1 = (s * 10) % 11 % 10; if (d1 !== +c[9]) return false;
+    s = 0; for (i = 0; i < 10; i++) s += +c[i] * (11 - i);
+    return (s * 10) % 11 % 10 === +c[10];
+  };
+  var maskCPF = function (v) { var c = v.replace(/\D/g, '').slice(0, 11); return c.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/, '$1.$2.$3-$4'); };
+  var maskTel = function (v) { var c = v.replace(/\D/g, '').slice(0, 11); if (c.length <= 2) return c ? '(' + c : ''; if (c.length <= 6) return '(' + c.slice(0, 2) + ') ' + c.slice(2); if (c.length <= 10) return '(' + c.slice(0, 2) + ') ' + c.slice(2, 6) + '-' + c.slice(6); return '(' + c.slice(0, 2) + ') ' + c.slice(2, 7) + '-' + c.slice(7); };
+  var ageOf = function (iso) { if (!iso) return null; var b = new Date(iso + 'T12:00:00'), t = new Date(), a = t.getFullYear() - b.getFullYear(); if (t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) a--; return a; };
+
+  var newPatient = function (prefill, after) {
+    prefill = prefill || {};
+    var CONV = ['Particular', 'Amil Dental', 'Bradesco Dental', 'OdontoPrev', 'SulAmérica Odonto', 'Unimed Odonto'];
+    var ORIG = ['Indicação', 'Google', 'Instagram', 'Site (agenda online)', 'Passou na frente', 'Outro'];
+    var foto = null;
+    modal('<div class="row between" style="margin-bottom:4px"><h2 style="font-size:20px">Novo paciente</h2><button class="icon-btn" data-close aria-label="Fechar">' + I('x', 18) + '</button></div>' +
+      '<p class="small muted" style="margin-bottom:16px">Campos com * são obrigatórios. O resto o paciente pode completar pelo link da ficha.</p>' +
+      '<form id="np" class="stack" style="gap:18px" novalidate>' +
+      '<div class="row" style="gap:14px;align-items:center"><label class="avpick" title="Foto do paciente"><span id="npav" class="av lg">' + I('user', 22) + '</span><input type="file" accept="image/*" id="npfoto" hidden><span class="small">Foto</span></label>' +
+      '<label class="field" style="flex:1">Nome completo *<input class="input" id="npnome" autocomplete="off" value="' + esc(prefill.nome || '') + '" required></label></div>' +
+      '<div class="grid g3" style="gap:12px"><label class="field">CPF *<input class="input" id="npcpf" inputmode="numeric" placeholder="000.000.000-00" required></label>' +
+      '<label class="field">Nascimento *<input class="input" type="date" id="npnasc" max="' + isoToday() + '" required></label>' +
+      '<label class="field">WhatsApp *<input class="input" id="nptel" inputmode="tel" placeholder="(81) 9 0000-0000" required></label></div>' +
+      '<div class="grid g3" style="gap:12px"><label class="field">E-mail<input class="input" type="email" id="npmail" placeholder="opcional"></label>' +
+      '<label class="field">Convênio<select class="select" id="npconv">' + CONV.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></label>' +
+      '<label class="field" id="npcartw" hidden>Nº da carteirinha<input class="input" id="npcart"></label>' +
+      '<label class="field">Como conheceu a clínica<select class="select" id="nporig">' + ORIG.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></label></div>' +
+      '<fieldset id="npresp" class="card" style="box-shadow:none;margin:0;padding:14px" hidden><legend class="field" style="padding:0 6px">Responsável legal (paciente menor de 18 anos) *</legend><div class="grid g3" style="gap:12px"><label class="field">Nome *<input class="input" id="nprn"></label><label class="field">CPF *<input class="input" id="nprc" inputmode="numeric" placeholder="000.000.000-00"></label><label class="field">Parentesco *<select class="select" id="nprp"><option value="">Escolha</option><option>Mãe</option><option>Pai</option><option>Avó/Avô</option><option>Tutor(a) legal</option></select></label></div></fieldset>' +
+      '<fieldset style="border:0;padding:0;margin:0" class="stack"><legend class="field" style="margin-bottom:8px">Alertas de saúde já informados</legend><div class="row wrap" style="gap:8px">' +
+      [['alergia', 'Alergia'], ['anticoag', 'Anticoagulante'], ['diabetes', 'Diabetes'], ['hipert', 'Hipertensão'], ['gestante', 'Gestante'], ['fumante', 'Fumante']].map(function (a) { return '<label class="chip" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-al="' + a[0] + '" style="accent-color:var(--primary)">' + a[1] + '</label>'; }).join('') + '</div>' +
+      '<input class="input" id="npalq" placeholder="Alergia a quê? (ex.: dipirona, látex)" hidden style="max-width:420px"></fieldset>' +
+      '<div class="stack" style="gap:10px"><label class="check"><input type="checkbox" id="nplgpd"><span>O paciente (ou responsável) autorizou o uso dos dados para o atendimento, conforme a LGPD. *</span></label>' +
+      '<label class="check"><input type="checkbox" id="nplink" checked><span>Enviar no WhatsApp o link da ficha de saúde e do portal do paciente</span></label></div>' +
+      '<p class="small" id="nperr" role="alert" style="color:var(--bad)" hidden></p><p class="small" id="npdup" role="status" hidden></p>' +
+      '<div class="row wrap" style="justify-content:flex-end"><button type="button" class="btn btn-g" data-close>Cancelar</button><button type="submit" class="btn btn-o" data-then="ficha">Salvar</button><button type="submit" class="btn btn-p" data-then="agendar">Salvar e agendar</button></div></form>',
+      function (el, close) {
+        el.querySelector('.modal').classList.add('wide');
+        var $ = function (s) { return el.querySelector(s); };
+        var cpf = $('#npcpf'), tel = $('#nptel'), nasc = $('#npnasc'), conv = $('#npconv'), rc = $('#nprc');
+        cpf.addEventListener('input', function () { cpf.value = maskCPF(cpf.value); dup(); });
+        rc.addEventListener('input', function () { rc.value = maskCPF(rc.value); });
+        tel.addEventListener('input', function () { tel.value = maskTel(tel.value); dup(); });
+        nasc.addEventListener('change', function () { var a = ageOf(nasc.value); $('#npresp').hidden = !(a !== null && a < 18); });
+        conv.addEventListener('change', function () { $('#npcartw').hidden = conv.value === 'Particular'; });
+        el.querySelector('[data-al="alergia"]').addEventListener('change', function () { $('#npalq').hidden = !this.checked; if (this.checked) $('#npalq').focus(); });
+        $('#npfoto').addEventListener('change', function () { var f = this.files[0]; if (!f) return; foto = f; $('#npav').outerHTML = '<img id="npav" class="av lg" alt="" style="object-fit:cover;padding:0" src="' + URL.createObjectURL(f) + '">'; });
+        var dup = function () {
+          var c = cpf.value.replace(/\D/g, ''), t = tel.value.replace(/\D/g, ''), hit = null;
+          PACS.forEach(function (p) { if ((c.length === 11 && p.cpf && p.cpf.replace(/\D/g, '') === c) || (t.length >= 10 && p.tel.replace(/\D/g, '') === t)) hit = p; });
+          var d = $('#npdup');
+          if (hit) { d.hidden = false; d.innerHTML = '<span class="badge b-warn">' + I('alert', 12) + 'Possível duplicado</span> Já existe <a href="#pacientes/' + hit.id + '" data-close>' + esc(hit.nome) + '</a> com este ' + (c.length === 11 && hit.cpf && hit.cpf.replace(/\D/g, '') === c ? 'CPF' : 'telefone') + '.'; }
+          else d.hidden = true;
+          return hit;
+        };
+        var then = 'ficha';
+        el.querySelectorAll('[data-then]').forEach(function (b) { b.addEventListener('click', function () { then = b.dataset.then; }); });
+        $('#np').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var err = [], nome = $('#npnome').value.trim().replace(/\s+/g, ' '), age = ageOf(nasc.value), c = cpf.value.replace(/\D/g, '');
+          var mark = function (sel, bad) { $(sel).setAttribute('aria-invalid', bad ? 'true' : 'false'); $(sel).style.borderColor = bad ? 'var(--bad)' : ''; };
+          mark('#npnome', nome.split(' ').length < 2); if (nome.split(' ').length < 2) err.push('nome e sobrenome');
+          mark('#npcpf', !cpfOk(c)); if (!cpfOk(c)) err.push('CPF válido');
+          mark('#npnasc', age === null || age > 120); if (age === null || age > 120) err.push('data de nascimento');
+          mark('#nptel', tel.value.replace(/\D/g, '').length < 10); if (tel.value.replace(/\D/g, '').length < 10) err.push('WhatsApp com DDD');
+          if (age !== null && age < 18) {
+            var rn = $('#nprn').value.trim(), rcv = rc.value.replace(/\D/g, ''), rp = $('#nprp').value;
+            mark('#nprn', rn.split(' ').length < 2); mark('#nprc', !cpfOk(rcv)); mark('#nprp', !rp);
+            if (rn.split(' ').length < 2 || !cpfOk(rcv) || !rp) err.push('dados do responsável legal');
+          }
+          if (!$('#nplgpd').checked) err.push('autorização LGPD');
+          var dp = dup();
+          if (dp && dp.cpf && dp.cpf.replace(/\D/g, '') === c) err.push('CPF diferente (este já está cadastrado)');
+          var box = $('#nperr');
+          if (err.length) { box.hidden = false; box.textContent = 'Falta preencher: ' + err.join(', ') + '.'; var f = el.querySelector('[aria-invalid="true"]'); if (f) f.focus(); return; }
+          var al = [];
+          if (el.querySelector('[data-al="alergia"]').checked) al.push('Alergia: ' + ($('#npalq').value.trim() || 'a confirmar'));
+          if (el.querySelector('[data-al="anticoag"]').checked) al.push('Anticoagulante');
+          if (el.querySelector('[data-al="diabetes"]').checked) al.push('Diabetes');
+          if (el.querySelector('[data-al="hipert"]').checked) al.push('Hipertenso');
+          if (el.querySelector('[data-al="gestante"]').checked) al.push('Gestante');
+          if (el.querySelector('[data-al="fumante"]').checked) al.push('Fumante');
+          var resp = age < 18 ? $('#nprn').value.trim() + ' (' + $('#nprp').value.toLowerCase() + ')' : '';
+          if (resp) al.unshift('Menor: resp. ' + $('#nprn').value.trim());
+          var np = {
+            id: PACS.reduce(function (m, p) { return Math.max(m, p.id); }, 0) + 1, nome: nome, idade: age, tel: tel.value, conv: conv.value, origem: $('#nporig').value,
+            ult: null, alertas: al, saldo: 0, retorno: 0, novo: true, cpf: maskCPF(c), nasc: nasc.value, email: $('#npmail').value.trim(), cart: $('#npcart').value.trim(), resp: resp, desde: new Date().getFullYear()
+          };
+          PACS.push(np); S.newPacs = (S.newPacs || []).concat([np]); save();
+          audit('Cadastrou paciente', np.nome);
+          var done = function () {
+            close();
+            O.toast(np.nome.split(' ')[0] + ' cadastrad' + (/a$/.test(np.nome.split(' ')[0]) ? 'a' : 'o') + '.' + ($('#nplink').checked ? ' Link da ficha enviado no WhatsApp.' : ''));
+            if (after) { after(np); return; }
+            if (then === 'agendar') { ptab = 'resumo'; location.hash = '#pacientes/' + np.id; setTimeout(function () { newAppt({ p: np.nome }); }, 60); }
+            else { ptab = 'resumo'; location.hash = '#pacientes/' + np.id; }
+          };
+          if (foto) M.setAvatar(np.id, foto).then(done, done); else done();
+        });
+        $('#npnome').focus();
+      });
   };
 
   /* orçamentos: funil com arrastar e soltar */
@@ -461,7 +809,7 @@
       '<section class="card"><div class="card-h"><h3>Permissões por perfil</h3><button class="btn btn-g btn-sm" data-act="soon">Editar</button></div><div class="table-wrap" style="box-shadow:none"><table class="perm"><thead><tr><th>Recurso</th><th>Gestor</th><th>Dentista</th><th>Recepção</th></tr></thead><tbody>' +
       perms.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + (r[1] ? yes : no) + '</td><td>' + (r[2] ? yes : no) + '</td><td>' + (r[3] ? yes : no) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="small muted" style="margin-top:8px">Dentista vê só a própria agenda e as próprias comissões.</p></section>' +
       '<section class="card"><div class="card-h"><h3>Log de auditoria · hoje</h3><button class="btn btn-g btn-sm" data-act="soon">' + I('download', 16) + 'Exportar</button></div><div class="table-wrap" style="box-shadow:none"><table><thead><tr><th>Hora</th><th>Usuário</th><th>Ação</th><th>Paciente</th></tr></thead><tbody>' +
-      AUD.map(function (a) { return '<tr><td class="tnum">' + a[0] + '</td><td>' + esc(a[1]) + '</td><td>' + esc(a[2]) + '</td><td>' + esc(a[3]) + '</td></tr>'; }).join('') + '</tbody></table></div></section></div>' +
+      (S.aud || []).slice().reverse().concat(AUD).slice(0, 20).map(function (a) { return '<tr><td class="tnum">' + a[0] + '</td><td>' + esc(a[1]) + '</td><td>' + esc(a[2]) + '</td><td>' + esc(a[3]) + '</td></tr>'; }).join('') + '</tbody></table></div></section></div>' +
       '<div class="stack" style="gap:16px"><section class="card"><div class="card-h"><h3>Equipe</h3><button class="btn btn-o btn-sm" data-act="soon">' + I('plus', 16) + 'Convidar</button></div><div class="stack" style="gap:10px">' +
       [['Fernando Augusto', 'Gestor'], ['Dra. Hemanuelly Brito', 'Dentista · CRO-PE [nº]'], ['Dr. Rafael Moura', 'Dentista · CRO-PE 13.907'], ['Dra. Camila Arruda', 'Dentista · CRO-PE 15.236'], ['Dr. Thiago Peixoto', 'Dentista · CRO-PE 16.051'], ['Juliana Melo', 'Recepção']].map(function (u) { return '<div class="row between"><span class="row" style="gap:10px"><span class="av">' + O.initials(u[0]) + '</span><span><strong style="font-size:14px;display:block">' + u[0] + '</strong><span class="small muted">' + u[1] + '</span></span></span><span class="badge b-ok">2FA</span></div>'; }).join('') + '</div></section>' +
       '<section class="card stack" style="gap:10px"><h3 style="font-size:16px">Segurança e LGPD</h3>' +
@@ -505,6 +853,9 @@
     else if (a === 'menu') document.getElementById('ash').classList.toggle('open');
     else if (a === 'newappt') newAppt();
     else if (a === 'soon') O.toast('Disponível na versão completa.');
+    else if (a === 'newpac') newPatient();
+    else if (a === 'cmp') { var cp = pac(location.hash.split('/')[1]); if (cp) compare(cp); }
+    else if (a === 'imgclear') { imgF = { tipo: 'all', etapa: 'all', dente: '', arq: false }; render(); }
     else if (a === 'remind') O.toast('Lembretes com pedido de confirmação enviados para 3 pacientes.');
     else if (a === 'remind1') O.toast('Lembrete enviado no WhatsApp com botões Confirmar / Remarcar.');
     else if (a === 'wait') O.toast('3 pacientes da lista de espera avisados sobre o possível encaixe.');
@@ -526,7 +877,7 @@
       gs.addEventListener('input', function () {
         var q = gs.value.trim().toLowerCase(); if (!q) { sr.hidden = true; return; }
         var hits = PACS.filter(function (p) { return (p.nome + ' ' + p.tel).toLowerCase().indexOf(q) >= 0; }).slice(0, 6);
-        sr.innerHTML = hits.length ? hits.map(function (p) { return '<a href="#pacientes/' + p.id + '"><span class="av">' + O.initials(p.nome) + '</span><span><strong>' + esc(p.nome) + '</strong><br><span class="small muted">' + p.tel + ' · ' + p.conv + '</span></span></a>'; }).join('') : '<p class="small muted" style="padding:10px">Nenhum paciente encontrado.</p>';
+        sr.innerHTML = hits.length ? hits.map(function (p) { return '<a href="#pacientes/' + p.id + '">' + avHTML(p) + '<span><strong>' + esc(p.nome) + '</strong><br><span class="small muted">' + p.tel + ' · ' + p.conv + '</span></span></a>'; }).join('') : '<p class="small muted" style="padding:10px">Nenhum paciente encontrado.</p>';
         sr.hidden = false;
       });
       gs.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var f = sr.querySelector('a'); if (f) location.hash = f.getAttribute('href'); } if (e.key === 'Escape') { sr.hidden = true; gs.blur(); } });
@@ -539,6 +890,25 @@
     if (pf) pf.addEventListener('input', function () { pfilter = pf.value; var pos = pf.selectionStart; render(); var n = document.getElementById('pf'); n.focus(); n.setSelectionRange(pos, pos); });
     app.querySelectorAll('tr[data-go]').forEach(function (tr) { tr.addEventListener('click', function (e) { if (!e.target.closest('a')) location.hash = tr.dataset.go; }); });
     app.querySelectorAll('[data-tab]').forEach(function (b) { b.addEventListener('click', function () { ptab = b.dataset.tab; render(); }); });
+    /* imagens e foto do paciente */
+    var curP = route.split('/')[0] === 'pacientes' && route.split('/')[1] ? pac(route.split('/')[1]) : null;
+    app.querySelectorAll('[data-avatar]').forEach(function (inp) { inp.addEventListener('change', function () { var f = inp.files[0]; if (!f || !curP) return; M.setAvatar(curP.id, f).then(function () { audit('Alterou foto do paciente', curP.nome); O.toast('Foto atualizada.'); render(); }, function (e) { O.toast(e.message); }); }); });
+    if (curP) {
+      app.querySelectorAll('[data-up]').forEach(function (inp) { inp.addEventListener('change', function () { if (inp.files.length) uploadModal(curP, inp.files); inp.value = ''; }); });
+      app.querySelectorAll('[data-view]').forEach(function (b) { b.addEventListener('click', function () { viewer(curP, b.dataset.view); }); });
+      app.querySelectorAll('[data-pick]').forEach(function (c) { c.addEventListener('change', function () { var id = c.dataset.pick; imgSel = imgSel.filter(function (x) { return x !== id; }); if (c.checked) { imgSel.push(id); if (imgSel.length > 2) imgSel.shift(); } render(); }); });
+      app.querySelectorAll('[data-imgf]').forEach(function (b) { b.addEventListener('click', function () { imgF.tipo = b.dataset.v; render(); }); });
+      app.querySelectorAll('[data-odoimg]').forEach(function (b) { b.addEventListener('click', function () { imgF = { tipo: 'all', etapa: 'all', dente: b.dataset.odoimg, arq: false }; ptab = 'imagens'; render(); }); });
+      var ie = document.getElementById('imgEt'); if (ie) ie.addEventListener('change', function () { imgF.etapa = ie.value; render(); });
+      var idn = document.getElementById('imgDe'); if (idn) idn.addEventListener('input', function () { var v = idn.value.replace(/\D/g, '').slice(0, 2); idn.value = v; if (v.length === 2 || !v) { imgF.dente = v; render(); var n = document.getElementById('imgDe'); n.focus(); n.setSelectionRange(v.length, v.length); } });
+      var ia = document.getElementById('imgArq'); if (ia) ia.addEventListener('change', function () { imgF.arq = ia.checked; render(); });
+      var zone = document.getElementById('imgzone');
+      if (zone) {
+        zone.addEventListener('dragover', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) { e.preventDefault(); zone.classList.add('dz'); } });
+        zone.addEventListener('dragleave', function (e) { if (!zone.contains(e.relatedTarget)) zone.classList.remove('dz'); });
+        zone.addEventListener('drop', function (e) { zone.classList.remove('dz'); if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); uploadModal(curP, e.dataTransfer.files); } });
+      }
+    }
     app.querySelectorAll('[data-odo]').forEach(function (b) { b.addEventListener('click', function () { odoMode = b.dataset.odo; render(); }); });
     app.querySelectorAll('[data-tool]').forEach(function (b) { b.addEventListener('click', function () { odoTool = b.dataset.tool; render(); }); });
     app.querySelectorAll('.tooth .f').forEach(function (f) {
@@ -620,6 +990,13 @@
     bind(route);
   };
   window.addEventListener('hashchange', function () { var p = location.hash.slice(1).split('/'); if (p[0] === 'pacientes' && p[1]) { /* mantém aba */ } else ptab = 'resumo'; render(); window.scrollTo(0, 0); });
+  document.addEventListener('paste', function (e) {
+    if (document.querySelector('.modal-bg') || !document.getElementById('imgzone')) return;
+    var files = Array.prototype.filter.call((e.clipboardData && e.clipboardData.files) || [], function (f) { return /^image\//.test(f.type); });
+    var cp = pac(location.hash.split('/')[1]);
+    if (files.length && cp) { e.preventDefault(); uploadModal(cp, files.map(function (f, i) { try { return new File([f], 'print-colado-' + (i + 1) + '.png', { type: f.type }); } catch (er) { return f; } })); }
+  });
   document.addEventListener('keydown', function (e) { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { var g = document.getElementById('gs'); if (g) { e.preventDefault(); g.focus(); } } });
-  render();
+  (S.newPacs || []).forEach(function (np) { if (!pac(np.id)) PACS.push(np); });
+  M.ready().then(render, render);
 })();

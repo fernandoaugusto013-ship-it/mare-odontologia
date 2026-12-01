@@ -24,6 +24,7 @@ window.OF = (function () {
   var dm = function (d) { return pad(d.getDate()) + '/' + pad(d.getMonth() + 1); };
   var longDate = function (d) { return WD[d.getDay()] + ', ' + d.getDate() + ' de ' + MES[d.getMonth()]; };
   var toast = function (msg) {
+    var old = document.querySelector('.toast'); if (old) old.remove();
     var t = document.createElement('div');
     t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
     document.body.appendChild(t);
@@ -86,7 +87,8 @@ window.OF = (function () {
     whats: 'M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5z',
     bot: 'M5 9h14v10H5zM12 5v4M9 13v1M15 13v1M9 16.5h6M3 13v3M21 13v3',
     phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z',
-    trend: 'M3 17l6-6 4 4 8-8M15 7h6v6'
+    trend: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+    cam: 'M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z'
   };
   var icon = function (name, size, extra) {
     return '<svg width="' + (size || 20) + '" height="' + (size || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (extra || '') + '><path d="' + P[name] + '"></path></svg>';
