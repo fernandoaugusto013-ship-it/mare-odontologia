@@ -119,9 +119,9 @@
   if (!S.orc) S.orc = ORC.map(function (o) { return { id: o.id, col: o.col }; });
   var save = function () { O.store.set('of_adm', S); };
   var ROLES = {
-    gestor: { nome: 'Fernando Augusto', cargo: 'Gestor', nav: ['painel', 'agenda', 'pacientes', 'orcamentos', 'financeiro', 'whatsapp', 'config'], clin: true },
-    dentista: { nome: 'Dra. Hemanuelly Brito', cargo: 'Dentista', nav: ['painel', 'agenda', 'pacientes', 'orcamentos'], clin: true, own: 'hb' },
-    recepcao: { nome: 'Juliana Melo', cargo: 'Recepção', nav: ['painel', 'agenda', 'pacientes', 'orcamentos', 'financeiro', 'whatsapp'], clin: false }
+    gestor: { nome: 'Fernando Augusto', cargo: 'Gestor', nav: ['painel', 'agenda', 'pacientes', 'orcamentos', 'faturamento', 'caixa', 'financeiro', 'whatsapp', 'config'], clin: true },
+    dentista: { nome: 'Dra. Hemanuelly Brito', cargo: 'Dentista', nav: ['painel', 'agenda', 'pacientes', 'orcamentos', 'faturamento'], clin: true, own: 'hb' },
+    recepcao: { nome: 'Juliana Melo', cargo: 'Recepção', nav: ['painel', 'agenda', 'pacientes', 'orcamentos', 'caixa', 'whatsapp'], clin: false }
   };
   var R = function () { return ROLES[S.role]; };
 
@@ -144,7 +144,7 @@
   };
 
   /* ================= moldura ================= */
-  var NAV = { painel: ['Painel', 'chart'], agenda: ['Agenda', 'cal'], pacientes: ['Pacientes', 'users'], orcamentos: ['Orçamentos', 'funnel'], financeiro: ['Financeiro', 'money'], whatsapp: ['WhatsApp', 'whats'], config: ['Configurações', 'gear'] };
+  var NAV = { painel: ['Painel', 'chart'], agenda: ['Agenda', 'cal'], pacientes: ['Pacientes', 'users'], orcamentos: ['Orçamentos', 'funnel'], faturamento: ['Faturamento', 'trend'], caixa: ['Recebimentos', 'card'], financeiro: ['Financeiro', 'money'], whatsapp: ['WhatsApp', 'whats'], config: ['Configurações', 'gear'] };
   var frame = function (route, inner) {
     var r = R(), waNeed = WA.filter(function (w) { return w.need; }).length;
     return '<div class="ash" id="ash"><aside class="aside" aria-label="Menu"><a class="brand" href="#painel">' + I('tooth', 24) + 'OdontoFlow</a><div class="clinic">Maré Odontologia · Boa Viagem</div><nav class="stack" style="gap:2px">' +
@@ -179,14 +179,25 @@
     var risk = hoje.filter(function (a) { return a.risk >= 50; });
     var reat = PACS.filter(function (p) { return p.ult < -180; });
     var parado = ORC.filter(function (o) { var c = S.orc.filter(function (x) { return x.id === o.id; })[0]; return c.col === 'neg' && o.dias >= 7; });
-    var k = own
-      ? [['Consultas hoje', hoje.length, '+2 vs. quinta passada', 'up', [6, 7, 6, 8, 7, 9, hoje.length]], ['Produção no mês', brl(28640), '+12% vs. setembro', 'up', [18, 20, 22, 21, 25, 27, 28.6]], ['Comissão prevista', brl(28640 * .35), '35% da produção', '', [7, 7.5, 8, 8.2, 9, 9.6, 10]], ['Orçamentos aprovados', '64%', '+6 p.p. no trimestre', 'up', [52, 55, 58, 57, 60, 62, 64]]]
-      : [['Faturamento no mês', brl(87420), '+9% vs. setembro', 'up', [61, 66, 70, 68, 74, 80, 87]], ['Consultas hoje', hoje.length, hoje.filter(function (a) { return a.st === 'done'; }).length + ' atendidas até agora', '', [21, 24, 22, 25, 23, 26, hoje.length]], ['Taxa de faltas (30 dias)', '7,8%', '−3,1 p.p. após lembretes com IA', 'up', [12, 11.5, 10.9, 10, 9.2, 8.4, 7.8]], ['Conversão de orçamentos', '58%', 'ticket médio ' + brl(2860), 'up', [49, 51, 50, 54, 55, 57, 58]]];
-    var weeks = [[18.2, 20], [21.4, 20], [24.9, 22], [22.9, 22]];
+    var rec = S.role === 'recepcao', gest = S.role === 'gestor';
+    var daySum = function (ids, d) { return ids.reduce(function (t, id) { var dp = dayProd(id, d); return t + Object.keys(dp).reduce(function (a, c) { return a + dp[c].v; }, 0); }, 0); };
+    var ids = own ? [own] : DENTS.map(function (d) { return d.id; });
+    var last7 = [6, 5, 4, 3, 2, 1, 0].map(function (n) { return daySum(ids, O.addDays(O.today(), -n)); });
+    var sumP = function (per) { return ids.reduce(function (t, id) { return t + prodOf(id, per).v; }, 0); };
+    var fHoje = sumP('hoje'), fMes = sumP('mes'), mesNome = MESES[O.today().getMonth()];
+    var aguard = AG.filter(function (a) { return !a.block && (a.st === 'done' || a.st === 'att' || a.st === 'chk') && !S.pay[payKey(a)]; }).length;
+    var k = rec
+      ? [['Consultas hoje', hoje.length, hoje.filter(function (a) { return a.st === 'done'; }).length + ' atendidas até agora', '', null], ['Confirmadas', hoje.filter(function (a) { return a.st !== 'pend' && a.st !== 'miss'; }).length, 'inclui quem já chegou', '', null], ['A confirmar', hoje.filter(function (a) { return a.st === 'pend'; }).length, risk.length + ' com risco alto de falta', risk.length ? 'down' : '', null], ['Aguardando pagamento', aguard, '<a href="#caixa">Abrir recebimentos</a>', '', null]]
+      : own
+      ? [['Consultas hoje', hoje.length, hoje.filter(function (a) { return a.st === 'done'; }).length + ' concluídas', '', null], ['Meu faturamento bruto · hoje', brl(fHoje), 'líquido ' + brl(liq(fHoje)), '', last7], ['Meu faturamento bruto · ' + mesNome, brl(fMes), 'líquido ' + brl(liq(fMes)), '', null], ['Orçamentos aprovados', '64%', '+6 p.p. no trimestre', 'up', [52, 55, 58, 57, 60, 62, 64]]]
+      : [['Faturamento bruto · hoje', brl(fHoje), 'líquido ' + brl(liq(fHoje)), '', last7], ['Faturamento bruto · ' + mesNome, brl(fMes), 'líquido ' + brl(liq(fMes)) + ' · <a href="#faturamento">por dentista</a>', '', null], ['Taxa de faltas (30 dias)', '7,8%', '−3,1 p.p. após lembretes com IA', 'up', [12, 11.5, 10.9, 10, 9.2, 8.4, 7.8]], ['Conversão de orçamentos', '58%', 'ticket médio ' + brl(2860), 'up', [49, 51, 50, 54, 55, 57, 58]]];
+    var weeks = [3, 2, 1, 0].map(function (w) { var t = 0; for (var i = 0; i < 7; i++) t += daySum(ids, O.addDays(O.today(), -(w * 7 + i + 1))); return t / 1000; });
+    var wGoal = weeks.reduce(function (a, b) { return a + b; }, 0) / 4 * 1.05;
+    weeks = weeks.map(function (v) { return [Math.round(v * 10) / 10, Math.round(wGoal * 10) / 10]; });
     var origem = [['Indicação', 34], ['Google', 27], ['Instagram', 22], ['Site (agenda online)', 17]];
     var hr = new Date().getHours(), greet = hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite';
     return ph((own ? greet + ', Dra. Hemanuelly' : greet + ', ' + r.nome.split(' ')[0]), O.longDate(O.today()).replace(/^./, function (c) { return c.toUpperCase(); }) + (own ? ' · sua visão' : ' · visão da clínica'), '<span class="proto">Dados fictícios</span>') +
-      '<div class="grid g4" style="margin-bottom:16px">' + k.map(function (x) { return '<section class="card kpi"><span class="small muted">' + x[0] + '</span><span class="v tnum">' + x[1] + '</span><span class="d ' + x[3] + '">' + x[2] + '</span>' + spark(x[4]) + '</section>'; }).join('') + '</div>' +
+      '<div class="grid g4" style="margin-bottom:16px">' + k.map(function (x) { return '<section class="card kpi"><span class="small muted">' + x[0] + '</span><span class="v tnum">' + x[1] + '</span><span class="d ' + x[3] + '">' + x[2] + '</span>' + (x[4] ? spark(x[4]) : '') + '</section>'; }).join('') + '</div>' +
       '<div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px" id="pgrid">' +
       '<section class="card"><div class="card-h"><h3>Agenda de hoje</h3><a class="small" href="#agenda">Abrir agenda</a></div><div class="stack" style="gap:6px">' +
       hoje.slice().sort(function (a, b) { return a.h < b.h ? -1 : 1; }).slice(0, 9).map(function (a) {
@@ -198,11 +209,11 @@
         '<ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px">' +
         '<li><strong>' + risk.length + ' pacientes com alto risco de falta</strong> hoje. Um lembrete com pedido de confirmação reduz faltas.</li>' +
         (own ? '' : '<li><strong>' + reat.length + ' pacientes sem retorno há mais de 6 meses.</strong> Campanha de retorno semestral pronta para enviar.</li>') +
-        '<li><strong>' + parado.length + ' orçamentos parados</strong> há mais de 7 dias, somando ' + brl(parado.reduce(function (s, o) { return s + o.v; }, 0)) + '.</li>' +
+        '<li><strong>' + parado.length + ' orçamentos parados</strong> há mais de 7 dias' + (rec ? '. Vale um contato de acompanhamento.' : ', somando ' + brl(parado.reduce(function (s, o) { return s + o.v; }, 0)) + '.') + '</li>' + (rec && aguard ? '<li><strong>' + aguard + ' atendimento' + (aguard > 1 ? 's' : '') + ' aguardando pagamento</strong> na recepção.</li>' : '') +
         '<li>Paciente das 10:00 (Luciana) está <strong>gestante</strong>: evite anestésico com vasoconstritor sem avaliação.</li></ul>',
         '<button class="btn btn-ai btn-sm" data-act="remind">' + I('send', 14) + 'Enviar lembretes</button>' + (own ? '' : '<button class="btn btn-o btn-sm" data-act="recall">Revisar campanha</button>') + '<a class="btn btn-o btn-sm" href="#orcamentos">Ver orçamentos</a>') +
       '<p class="small muted" style="margin-top:-8px">Sugestões da IA. Nada é enviado sem a sua confirmação.</p>' +
-      (own ? '' : '<section class="card"><div class="card-h"><h3>Faturamento por semana</h3><span class="small muted">mil R$ · meta em cinza</span></div><div class="bars">' + weeks.map(function (w, i) { var mx = 26; return '<div class="b"><div class="row" style="gap:4px;align-items:flex-end;height:100%;width:100%;justify-content:center"><i class="goal" style="height:' + (w[1] / mx * 100) + '%;max-width:18px"></i><i style="height:' + (w[0] / mx * 100) + '%;max-width:26px" title="' + brl(w[0] * 1000) + '"></i></div><span>Sem ' + (i + 1) + '</span></div>'; }).join('') + '</div></section>' +
+      (own ? '' : (gest ? '<section class="card"><div class="card-h"><h3>Faturamento bruto por semana</h3><span class="small muted">mil R$ · meta em cinza</span></div><div class="bars">' + weeks.map(function (w, i) { var mx = Math.max.apply(null, weeks.map(function (q) { return Math.max(q[0], q[1]); })) * 1.08 || 1; return '<div class="b"><div class="row" style="gap:4px;align-items:flex-end;height:100%;width:100%;justify-content:center"><i class="goal" style="height:' + (w[1] / mx * 100) + '%;max-width:18px"></i><i style="height:' + (w[0] / mx * 100) + '%;max-width:26px" title="' + brl(w[0] * 1000) + '"></i></div><span>' + (i === 3 ? 'Últ. 7 d' : 'Sem −' + (3 - i)) + '</span></div>'; }).join('') + '</div></section>' : '') +
         '<section class="card"><div class="card-h"><h3>Origem dos pacientes novos</h3><span class="small muted">últimos 90 dias</span></div><div class="stack" style="gap:10px">' + origem.map(function (o) { return '<div class="stack" style="gap:4px"><div class="row between small"><span>' + o[0] + '</span><strong class="tnum">' + o[1] + '%</strong></div><div class="bar"><i style="width:' + o[1] + '%"></i></div></div>'; }).join('') + '</div></section>') +
       '</div></div>';
   };
@@ -239,7 +250,9 @@
     drawer('<div class="row between"><span class="badge ' + s[2] + '">' + s[0] + '</span><button class="icon-btn" data-close aria-label="Fechar">' + I('x', 18) + '</button></div>' +
       '<div class="row" style="gap:12px">' + avHTML(p, 'lg') + '<div><h2 style="font-size:20px">' + esc(p.nome) + '</h2><p class="small muted">' + p.idade + ' anos · ' + p.conv + ' · ' + p.tel + '</p></div></div>' +
       (p.alertas.length ? '<div class="row wrap" style="gap:6px">' + p.alertas.map(function (x) { return '<span class="alert-chip">' + I('alert', 12) + esc(x) + '</span>'; }).join('') + '</div>' : '') +
-      '<div class="card" style="box-shadow:none"><div class="stack" style="gap:6px;font-size:14px"><div class="row between"><span class="muted">Horário</span><strong>' + a.h + ' · 40 min</strong></div><div class="row between"><span class="muted">Procedimento</span><strong>' + esc(a.proc) + '</strong></div><div class="row between"><span class="muted">Profissional</span><strong>' + d.curto + ' · ' + d.cad + '</strong></div></div></div>' +
+      '<div class="card" style="box-shadow:none"><div class="stack" style="gap:6px;font-size:14px"><div class="row between"><span class="muted">Horário</span><strong>' + a.h + ' · 40 min</strong></div><div class="row between"><span class="muted">Procedimento</span><strong>' + esc(a.proc) + '</strong></div><div class="row between"><span class="muted">Profissional</span><strong>' + d.curto + ' · ' + d.cad + '</strong></div>' +
+      (function () { var x = atd(a), pg = S.pay[payKey(a)]; return '<div class="row between"><span class="muted">Valor do atendimento</span><strong class="tnum">' + brl(x.valor) + '</strong></div><div class="row between"><span class="muted">Pagamento</span><span>' + (x.conv ? '<span class="badge b-info">Plano · ' + esc(x.operadora) + '</span> ' : '<span class="badge b-neutral">Particular</span> ') + (pg ? '<span class="badge b-ok">' + (pg.forma === 'Convênio' ? 'Guia registrada' : 'Pago · ' + esc(pg.forma)) + '</span>' : '<span class="badge b-warn">A receber</span>') + '</span></div>'; })() +
+      '</div></div>' + (R().nav.indexOf('caixa') >= 0 && !S.pay[payKey(a)] && a.st !== 'miss' ? '<button class="btn btn-o" data-drpay="' + payKey(a) + '">' + I('card', 16) + (atd(a).conv ? 'Registrar guia do plano' : 'Receber pagamento') + '</button>' : '') +
       (a.risk >= 30 ? aiBox('Risco de falta: ' + a.risk + '%', esc(a.why), '<button class="btn btn-ai btn-sm" data-act="remind1">Enviar lembrete com confirmação</button><button class="btn btn-o btn-sm" data-act="wait">Avisar lista de espera</button>') : '') +
       '<div class="stack" style="gap:8px"><span class="field">Mudar status</span><div class="row wrap" style="gap:6px">' +
       ['conf', 'chk', 'att', 'done', 'miss'].map(function (x) { return '<button class="chip" data-st="' + x + '" aria-pressed="' + (a.st === x) + '">' + ST[x][0] + '</button>'; }).join('') + '</div></div>' +
@@ -247,6 +260,7 @@
       function (el, close) {
         el.querySelectorAll('[data-st]').forEach(function (b) { b.addEventListener('click', function () { a.st = b.dataset.st; if (a.st !== 'pend') a.risk = 0; close(); O.toast('Status alterado para "' + ST[a.st][0] + '".'); render(); }); });
         el.querySelectorAll('a').forEach(function (x) { x.addEventListener('click', close); });
+        var dp = el.querySelector('[data-drpay]'); if (dp) dp.addEventListener('click', function () { close(); payModal(dp.dataset.drpay); });
       });
   };
 
@@ -741,10 +755,11 @@
     var colOf = function (o) { return S.orc.filter(function (x) { return x.id === o.id; })[0].col; };
     var tot = function (c) { return list.filter(function (o) { return colOf(o) === c; }).reduce(function (s, o) { return s + o.v; }, 0); };
     var apr = tot('apr'), all = list.reduce(function (s, o) { return s + o.v; }, 0);
-    return ph('Orçamentos', 'Arraste os cartões entre as etapas', '<div class="row wrap"><span class="badge b-ok">Aprovados: ' + brl(apr) + '</span><span class="badge b-neutral">Conversão: ' + Math.round(apr / all * 100) + '%</span></div>') +
+    var recp = S.role === 'recepcao';
+    return ph('Orçamentos', 'Arraste os cartões entre as etapas', recp ? '' : '<div class="row wrap"><span class="badge b-ok">Aprovados: ' + brl(apr) + '</span><span class="badge b-neutral">Conversão: ' + Math.round(apr / all * 100) + '%</span></div>') +
       '<div class="kanban">' + COLS.map(function (c) {
         var cards = list.filter(function (o) { return colOf(o) === c[0]; });
-        return '<section class="col" data-col="' + c[0] + '" aria-label="' + c[1] + '"><h3><span>' + c[1] + ' <span class="muted">(' + cards.length + ')</span></span><span class="small tnum muted">' + brl(tot(c[0])) + '</span></h3>' +
+        return '<section class="col" data-col="' + c[0] + '" aria-label="' + c[1] + '"><h3><span>' + c[1] + ' <span class="muted">(' + cards.length + ')</span></span>' + (recp ? '' : '<span class="small tnum muted">' + brl(tot(c[0])) + '</span>') + '</h3>' +
           cards.map(function (o) {
             var p = pac(o.p);
             return '<article class="kcard" draggable="true" data-orc="' + o.id + '" tabindex="0" aria-label="' + esc(p.nome + ', ' + o.t + ', ' + brl(o.v)) + '"><div class="row between"><strong style="font-size:14px">' + esc(p.nome) + '</strong>' + (c[0] === 'neg' && o.dias >= 7 ? '<span class="badge b-warn">' + o.dias + ' d parado</span>' : '') + '</div><span class="small muted">' + esc(o.t) + ' · ' + dent(o.d).curto + '</span><strong class="tnum">' + brl(o.v) + '</strong>' +
@@ -753,6 +768,172 @@
               '<div class="row" style="gap:6px" aria-label="Mover"><button class="btn btn-g btn-sm" data-mv="' + o.id + '|-1" aria-label="Voltar etapa">' + I('left', 14) + '</button><button class="btn btn-g btn-sm" data-mv="' + o.id + '|1" aria-label="Avançar etapa">' + I('right', 14) + '</button></div></article>';
           }).join('') + '</section>';
       }).join('') + '</div>';
+  };
+
+  /* ================= faturamento (bruto e líquido) ================= */
+  /* Tabela de procedimentos (particular). Convênio: valor da tabela da operadora (aqui, 60% do particular). */
+  var PROC = [
+    ['implante', 'Implantes', 2400, /implante/i],
+    ['canal', 'Canais', 650, /canal/i],
+    ['protese', 'Próteses e coroas', 900, /prótese|protese|coroa|moldagem/i],
+    ['clareamento', 'Clareamentos', 750, /clarea/i],
+    ['restauracao', 'Restaurações', 340, /restaura/i],
+    ['limpeza', 'Limpezas', 220, /limpeza|profilax/i],
+    ['avaliacao', 'Avaliações', 150, /avalia/i],
+    ['orto', 'Ortodontia (manutenções)', 280, /aparelho|alinhador|documenta|ortod/i],
+    ['outros', 'Outros procedimentos', 180, /./]
+  ];
+  var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  var catOf = function (proc) { return PROC.filter(function (c) { return c[3].test(proc); })[0]; };
+  var CONV_FATOR = .6;
+  var atd = function (a) {
+    var p = pac(a.p), c = catOf(a.proc), conv = p.conv !== 'Particular';
+    return { cat: c[0], catNome: c[1], tabela: c[2], conv: conv, operadora: conv ? p.conv : '', valor: Math.round(c[2] * (conv ? CONV_FATOR : 1)) };
+  };
+  var payKey = function (a) { return a.d + '|' + a.h; };
+  if (!S.pay) S.pay = { 'hb|08:40': { forma: 'Pix', hora: '09:18', por: 'Juliana Melo' }, 'hb|08:00': { forma: 'Convênio', guia: 'BD-2026-55812', hora: '08:44', por: 'Juliana Melo' }, 'tp|08:00': { forma: 'Convênio', guia: 'OP-77120394', hora: '08:41', por: 'Juliana Melo' } };
+  var liqPct = function () { return +(S.liqPct || 0); };
+  var liq = function (v) { return Math.round(v * (1 - liqPct() / 100) * 100) / 100; };
+  var liqNote = function () { return S.liqSet ? 'Líquido = bruto − ' + String(liqPct()).replace('.', ',') + '% de descontos definidos pelo gestor.' : 'Líquido igual ao bruto até o gestor definir os descontos.'; };
+
+  /* histórico de demonstração: gerado de forma fixa por dentista e data */
+  var PERFIL = { hb: { limpeza: [2, 4], restauracao: [1, 3], clareamento: [0, 1], avaliacao: [1, 2] }, rm: { orto: [3, 6], avaliacao: [0, 2] }, ca: { implante: [0, 1], protese: [1, 2], avaliacao: [0, 1] }, tp: { canal: [1, 3], outros: [1, 2], limpeza: [0, 1] } };
+  var seeded = function (str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h += 0x6D2B79F5; var t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  var isoD = function (d) { return d.getFullYear() + '-' + O.pad(d.getMonth() + 1) + '-' + O.pad(d.getDate()); };
+  var priceOf = function (k) { return PROC.filter(function (c) { return c[0] === k; })[0][2]; };
+  /* produção de um dentista num dia: {cat: {n, v}} */
+  var dayProd = function (did, d) {
+    var out = {};
+    var add = function (k, n, v) { out[k] = out[k] || { n: 0, v: 0 }; out[k].n += n; out[k].v += v; };
+    if (isoD(d) === isoD(O.today())) {
+      AG.filter(function (a) { return a.d === did && a.st === 'done' && !a.block; }).forEach(function (a) { var x = atd(a); add(x.cat, 1, x.valor); });
+      return out;
+    }
+    if (d.getDay() === 0) return out;
+    var r = seeded(did + isoD(d)), pf = PERFIL[did], half = d.getDay() === 6;
+    Object.keys(pf).forEach(function (k) { var n = pf[k][0] + Math.floor(r() * (pf[k][1] - pf[k][0] + 1)); if (half) n = Math.floor(n / 2); if (n) add(k, n, n * priceOf(k) * (r() < .25 ? CONV_FATOR : 1)); });
+    return out;
+  };
+  var range = function (per) {
+    var t = O.today(), from = t, to = t;
+    if (per === '7d') from = O.addDays(t, -6);
+    if (per === 'mes') from = new Date(t.getFullYear(), t.getMonth(), 1, 12);
+    if (per === 'mesant') { from = new Date(t.getFullYear(), t.getMonth() - 1, 1, 12); to = new Date(t.getFullYear(), t.getMonth(), 0, 12); }
+    return [from, to];
+  };
+  var perLabel = function (per) {
+    var t = O.today(), rg = range(per);
+    return { hoje: 'Hoje, ' + O.dm(t), '7d': 'Últimos 7 dias', mes: MESES[t.getMonth()].replace(/^./, function (c) { return c.toUpperCase(); }) + ' (até hoje)', mesant: MESES[rg[0].getMonth()].replace(/^./, function (c) { return c.toUpperCase(); }) + ' de ' + rg[0].getFullYear() }[per];
+  };
+  var prodOf = function (did, per) {
+    var rg = range(per), d = new Date(rg[0]), tot = { cats: {}, n: 0, v: 0 };
+    while (d <= rg[1]) {
+      var dp = dayProd(did, d);
+      Object.keys(dp).forEach(function (k) { tot.cats[k] = tot.cats[k] || { n: 0, v: 0 }; tot.cats[k].n += dp[k].n; tot.cats[k].v += dp[k].v; tot.n += dp[k].n; tot.v += dp[k].v; });
+      d = O.addDays(d, 1);
+    }
+    return tot;
+  };
+
+  var fatPer = 'hoje';
+  pages.faturamento = function () {
+    var r = R(), own = r.own, gestor = S.role === 'gestor';
+    var ds = own ? DENTS.filter(function (d) { return d.id === own; }) : DENTS;
+    var rows = ds.map(function (d) { return { d: d, p: prodOf(d.id, fatPer) }; });
+    var tot = rows.reduce(function (a, x) { a.n += x.p.n; a.v += x.p.v; Object.keys(x.p.cats).forEach(function (k) { a.cats[k] = a.cats[k] || { n: 0, v: 0 }; a.cats[k].n += x.p.cats[k].n; a.cats[k].v += x.p.cats[k].v; }); return a; }, { n: 0, v: 0, cats: {} });
+    var kpi = function (l, v, s) { return '<section class="card kpi"><span class="small muted">' + l + '</span><span class="v tnum">' + v + '</span><span class="d muted" style="font-weight:500">' + s + '</span></section>'; };
+    var cn = function (p, k) { return p.cats[k] ? p.cats[k].n : 0; };
+    var hojeList = fatPer === 'hoje' ? AG.filter(function (a) { return a.st === 'done' && !a.block && (!own || a.d === own); }).sort(function (a, b) { return a.h < b.h ? -1 : 1; }) : [];
+    return ph('Faturamento', gestor ? 'Visão geral da clínica · todos os dentistas' : 'Sua visão individual · ' + r.nome,
+      '<div class="seg" role="group" aria-label="Período">' + [['hoje', 'Hoje'], ['7d', '7 dias'], ['mes', 'Este mês'], ['mesant', 'Mês anterior']].map(function (x) { return '<button data-per="' + x[0] + '" aria-pressed="' + (fatPer === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>') +
+      '<p class="small muted" style="margin:-8px 0 14px">' + perLabel(fatPer) + ' · ' + I('lock', 12) + ' ' + (gestor ? 'visível só para o gestor' : 'visível só para você e para o gestor') + '</p>' +
+      '<div class="grid g4" style="margin-bottom:16px">' +
+      kpi('Faturamento bruto', brl(tot.v), 'valor total dos atendimentos') +
+      kpi('Faturamento líquido', brl(liq(tot.v)), liqNote()) +
+      kpi('Atendimentos realizados', tot.n, gestor ? ds.length + ' dentistas' : 'procedimentos concluídos') +
+      kpi('Ticket médio', tot.n ? brl(tot.v / tot.n) : '—', 'bruto por atendimento') + '</div>' +
+      (gestor
+        ? '<section class="card" style="margin-bottom:16px"><div class="card-h"><h3>Por dentista</h3><span class="small muted">' + perLabel(fatPer) + '</span></div><div class="table-wrap" style="box-shadow:none"><table><thead><tr><th>Dentista</th><th>Limpezas</th><th>Restaurações</th><th>Canais</th><th>Implantes</th><th>Outros</th><th>Atend.</th><th>Bruto</th><th>Líquido</th></tr></thead><tbody>' +
+          rows.map(function (x) {
+            var outros = x.p.n - cn(x.p, 'limpeza') - cn(x.p, 'restauracao') - cn(x.p, 'canal') - cn(x.p, 'implante');
+            return '<tr><td><span class="row" style="gap:10px"><span class="av">' + O.initials(x.d.nome) + '</span><span><strong style="display:block">' + x.d.curto + '</strong><span class="small muted">' + x.d.esp + '</span></span></span></td><td class="tnum">' + cn(x.p, 'limpeza') + '</td><td class="tnum">' + cn(x.p, 'restauracao') + '</td><td class="tnum">' + cn(x.p, 'canal') + '</td><td class="tnum">' + cn(x.p, 'implante') + '</td><td class="tnum">' + outros + '</td><td class="tnum">' + x.p.n + '</td><td class="tnum"><strong>' + brl(x.p.v) + '</strong></td><td class="tnum">' + brl(liq(x.p.v)) + '</td></tr>';
+          }).join('') +
+          '<tr style="background:var(--soft2)"><td><strong>Total da clínica</strong></td><td class="tnum">' + cn(tot, 'limpeza') + '</td><td class="tnum">' + cn(tot, 'restauracao') + '</td><td class="tnum">' + cn(tot, 'canal') + '</td><td class="tnum">' + cn(tot, 'implante') + '</td><td class="tnum">' + (tot.n - cn(tot, 'limpeza') - cn(tot, 'restauracao') - cn(tot, 'canal') - cn(tot, 'implante')) + '</td><td class="tnum"><strong>' + tot.n + '</strong></td><td class="tnum"><strong>' + brl(tot.v) + '</strong></td><td class="tnum"><strong>' + brl(liq(tot.v)) + '</strong></td></tr>' +
+          '</tbody></table></div>' +
+          (tot.v ? '<div class="stack" style="gap:8px;margin-top:14px">' + rows.map(function (x) { var pc = Math.round(x.p.v / tot.v * 100); return '<div class="stack" style="gap:4px"><div class="row between small"><span>' + x.d.curto + '</span><strong class="tnum">' + pc + '%</strong></div><div class="bar"><i style="width:' + pc + '%"></i></div></div>'; }).join('') + '</div>' : '') + '</section>'
+        : '') +
+      '<div class="grid" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px" id="fatgrid">' +
+      '<section class="card"><div class="card-h"><h3>Por procedimento</h3><span class="small muted">' + (gestor ? 'clínica' : 'seus atendimentos') + '</span></div><div class="table-wrap" style="box-shadow:none"><table><thead><tr><th>Procedimento</th><th>Qtd.</th><th>Bruto</th><th>Líquido</th></tr></thead><tbody>' +
+      (Object.keys(tot.cats).length ? PROC.filter(function (c) { return tot.cats[c[0]]; }).map(function (c) { var x = tot.cats[c[0]]; return '<tr><td>' + c[1] + '</td><td class="tnum">' + x.n + '</td><td class="tnum">' + brl(x.v) + '</td><td class="tnum">' + brl(liq(x.v)) + '</td></tr>'; }).join('') : '<tr><td colspan="4" class="muted">Nenhum atendimento concluído neste período.</td></tr>') +
+      '</tbody></table></div><p class="small muted" style="margin-top:10px">' + liqNote() + '</p></section>' +
+      (fatPer === 'hoje'
+        ? '<section class="card"><div class="card-h"><h3>Atendimentos concluídos hoje</h3><span class="small muted">' + hojeList.length + '</span></div><div class="stack" style="gap:8px">' +
+          (hojeList.length ? hojeList.map(function (a) { var x = atd(a), p = pac(a.p), pg = S.pay[payKey(a)]; return '<div class="row between" style="gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><span style="min-width:0"><strong style="font-size:14px;display:block">' + a.h + ' · ' + esc(p.nome) + '</strong><span class="small muted">' + esc(a.proc) + (gestor ? ' · ' + dent(a.d).curto : '') + ' · ' + (x.conv ? x.operadora : 'Particular') + '</span></span><span class="stack" style="gap:4px;align-items:flex-end"><strong class="tnum">' + brl(x.valor) + '</strong>' + (pg ? '<span class="badge b-ok">' + (pg.forma === 'Convênio' ? 'Guia registrada' : 'Pago · ' + pg.forma) + '</span>' : '<span class="badge b-warn">A receber</span>') + '</span></div>'; }).join('') : '<p class="small muted">Nenhum atendimento concluído ainda hoje.</p>') + '</div></section>'
+        : '<section class="card"><div class="card-h"><h3>Como é calculado</h3></div><ul class="small muted" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px"><li><strong>Bruto:</strong> valor total dos atendimentos concluídos (tabela particular ou tabela do convênio).</li><li><strong>Líquido:</strong> bruto menos os descontos definidos pelo gestor em Configurações.</li><li>Faltas e consultas canceladas não entram.</li></ul></section>') +
+      '</div>';
+  };
+
+  /* recebimentos (recepção e gestor): valor de cada atendimento, sem totais */
+  var cxF = 'pend';
+  pages.caixa = function () {
+    var list = AG.filter(function (a) { return !a.block && (a.st === 'done' || a.st === 'att' || a.st === 'chk'); }).sort(function (a, b) { return a.h < b.h ? -1 : 1; });
+    var pend = list.filter(function (a) { return !S.pay[payKey(a)]; });
+    var show = cxF === 'pend' ? pend : cxF === 'pago' ? list.filter(function (a) { return S.pay[payKey(a)]; }) : list;
+    var atrasos = REC.filter(function (x) { return x.st === 'atraso' && !(S.payRec || {})[x.p + x.desc]; });
+    var stA = { done: ['Atendido', 'b-neutral'], att: ['Em atendimento', 'b-ai'], chk: ['Aguardando atendimento', 'b-info'] };
+    return ph('Recebimentos', 'Atendimentos de hoje · valor de cada atendimento',
+      '<div class="seg" role="group" aria-label="Filtro">' + [['pend', 'A receber (' + pend.length + ')'], ['pago', 'Recebidos'], ['todos', 'Todos']].map(function (x) { return '<button data-cx="' + x[0] + '" aria-pressed="' + (cxF === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>') +
+      '<div class="table-wrap"><table><thead><tr><th>Horário</th><th>Paciente</th><th>Atendimento</th><th>Pagamento</th><th>Valor</th><th>Situação</th><th></th></tr></thead><tbody>' +
+      (show.length ? show.map(function (a) {
+        var p = pac(a.p), x = atd(a), pg = S.pay[payKey(a)], s = stA[a.st];
+        return '<tr><td class="tnum">' + a.h + '</td><td><span class="row" style="gap:10px">' + avHTML(p) + '<strong>' + esc(p.nome) + '</strong></span></td><td>' + esc(a.proc) + '<br><span class="small muted">' + dent(a.d).curto + ' · <span class="badge ' + s[1] + '" style="padding:1px 8px">' + s[0] + '</span></span></td><td>' + (x.conv ? '<span class="badge b-info">Plano · ' + esc(x.operadora) + '</span>' : '<span class="badge b-neutral">Particular</span>') + '</td><td class="tnum"><strong>' + brl(x.valor) + '</strong></td><td>' +
+          (pg ? '<span class="badge b-ok">' + (pg.forma === 'Convênio' ? 'Guia ' + esc(pg.guia) : 'Pago · ' + esc(pg.forma) + (pg.parc > 1 ? ' ' + pg.parc + 'x' : '')) + '</span><br><span class="small muted">' + pg.hora + ' · ' + esc(pg.por.split(' ')[0]) + '</span>' : '<span class="badge b-warn">A receber</span>') + '</td><td>' +
+          (pg ? '<button class="btn btn-g btn-sm" data-act="recibo">' + I('download', 14) + 'Recibo</button>' : '<button class="btn btn-p btn-sm" data-pay="' + payKey(a) + '">' + (x.conv ? 'Registrar guia' : 'Receber') + '</button>') + '</td></tr>';
+      }).join('') : '<tr><td colspan="7" class="muted">' + (cxF === 'pend' ? 'Nenhum pagamento pendente agora.' : 'Nada por aqui ainda.') + '</td></tr>') +
+      '</tbody></table></div>' +
+      (atrasos.length ? '<section class="card" style="margin-top:16px"><div class="card-h"><h3>Pendências de dias anteriores</h3><span class="small muted">' + atrasos.length + ' paciente' + (atrasos.length > 1 ? 's' : '') + '</span></div><div class="stack" style="gap:8px">' + atrasos.map(function (x) { var p = pac(x.p); return '<div class="row between wrap" style="gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><span><strong>' + esc(p.nome) + '</strong><br><span class="small muted">' + esc(x.desc) + ' · venceu em ' + O.dmy(O.addDays(O.today(), x.venc)) + '</span></span><span class="row" style="gap:10px"><strong class="tnum">' + brl(x.v) + '</strong><button class="btn btn-o btn-sm" data-payrec="' + esc(x.p + x.desc) + '">Receber</button></span></div>'; }).join('') + '</div></section>' : '') +
+      '<p class="small muted" style="margin-top:14px">' + I('lock', 12) + ' A recepção vê o valor de cada atendimento para receber do paciente ou registrar a guia do plano. Totais e resumos de faturamento ficam só com o dentista (o próprio) e com o gestor (geral).</p>';
+  };
+
+  var payModal = function (key, recItem) {
+    var a = key ? AG.filter(function (x) { return payKey(x) === key; })[0] : null;
+    var p = a ? pac(a.p) : pac(recItem.p), x = a ? atd(a) : { conv: false, valor: recItem.v, catNome: '' };
+    var desc = a ? a.proc + ' · ' + dent(a.d).curto : recItem.desc;
+    var forma = x.conv ? 'Convênio' : 'Pix';
+    modal('<div class="row between" style="margin-bottom:12px"><h2 style="font-size:20px">' + (x.conv ? 'Registrar atendimento no plano' : 'Receber pagamento') + '</h2><button class="icon-btn" data-close aria-label="Fechar">' + I('x', 18) + '</button></div>' +
+      '<div class="card" style="box-shadow:none;padding:14px;margin-bottom:14px"><div class="row between" style="gap:12px"><span><strong>' + esc(p.nome) + '</strong><br><span class="small muted">' + esc(desc) + '</span></span><strong class="tnum" style="font-size:22px">' + brl(x.valor) + '</strong></div></div>' +
+      (x.conv
+        ? '<div class="stack" style="gap:12px"><p class="small muted">Plano: <strong style="color:var(--text)">' + esc(x.operadora) + '</strong>. O valor é pago pela operadora; o paciente não paga nada na recepção.</p><label class="field">Nº da guia / autorização<input class="input" id="pgguia" placeholder="ex.: 77120394"></label><label class="check"><input type="checkbox" id="pgass"><span>Paciente assinou a guia (ou confirmou o token do plano)</span></label></div>'
+        : '<div class="stack" style="gap:12px"><span class="field">Forma de pagamento</span><div class="row wrap" style="gap:8px" id="pgf">' + ['Pix', 'Cartão de débito', 'Cartão de crédito', 'Dinheiro'].map(function (f) { return '<button type="button" class="chip" data-f="' + f + '" aria-pressed="' + (f === forma) + '">' + f + '</button>'; }).join('') + '</div>' +
+          '<label class="field" id="pgparcw" hidden>Parcelas<select class="select" id="pgparc">' + [1, 2, 3, 4, 5, 6].map(function (n) { return '<option value="' + n + '">' + n + 'x de ' + brl(x.valor / n) + (n > 1 ? ' sem juros' : '') + '</option>'; }).join('') + '</select></label>' +
+          '<div id="pgdin" hidden class="grid g2" style="gap:12px"><label class="field">Valor entregue<input class="input" id="pgent" inputmode="decimal" placeholder="0,00"></label><div class="field">Troco<strong class="tnum" id="pgtroco" style="font-size:20px;padding-top:8px">—</strong></div></div>' +
+          '<p class="small muted" id="pgpix">O QR Code do Pix aparece na maquininha ou no celular do paciente. A baixa é automática quando o banco confirma.</p></div>') +
+      '<label class="check" style="margin-top:14px"><input type="checkbox" id="pgrec" checked><span>Enviar ' + (x.conv ? 'comprovante' : 'recibo') + ' no WhatsApp do paciente</span></label>' +
+      '<div class="row wrap" style="justify-content:flex-end;margin-top:18px"><button class="btn btn-g" data-close>Cancelar</button><button class="btn btn-p" id="pgok">' + (x.conv ? 'Registrar guia' : 'Confirmar recebimento') + '</button></div>',
+      function (el, close) {
+        var $ = function (s) { return el.querySelector(s); };
+        var sync = function () {
+          if (x.conv) return;
+          $('#pgparcw').hidden = forma !== 'Cartão de crédito'; $('#pgdin').hidden = forma !== 'Dinheiro'; $('#pgpix').hidden = forma !== 'Pix';
+          el.querySelectorAll('[data-f]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.f === forma); });
+        };
+        el.querySelectorAll('[data-f]').forEach(function (b) { b.addEventListener('click', function () { forma = b.dataset.f; sync(); }); });
+        var ent = $('#pgent');
+        if (ent) ent.addEventListener('input', function () { var v = parseFloat(ent.value.replace(/\./g, '').replace(',', '.')); $('#pgtroco').textContent = isNaN(v) ? '—' : v < x.valor ? 'faltam ' + brl(x.valor - v) : brl(v - x.valor); });
+        sync();
+        $('#pgok').addEventListener('click', function () {
+          if (x.conv) {
+            var g = $('#pgguia').value.trim();
+            if (!g) { $('#pgguia').focus(); $('#pgguia').style.borderColor = 'var(--bad)'; O.toast('Informe o número da guia.'); return; }
+            if (!$('#pgass').checked) { O.toast('Confirme a assinatura da guia.'); return; }
+          }
+          if (forma === 'Dinheiro') { var v = parseFloat(($('#pgent').value || '').replace(/\./g, '').replace(',', '.')); if (isNaN(v) || v < x.valor) { $('#pgent').focus(); O.toast('O valor entregue é menor que o valor do atendimento.'); return; } }
+          var d = new Date(), reg = { forma: forma, hora: O.pad(d.getHours()) + ':' + O.pad(d.getMinutes()), por: R().nome, parc: forma === 'Cartão de crédito' ? +$('#pgparc').value : 1, guia: x.conv ? $('#pgguia').value.trim() : '' };
+          if (key) S.pay[key] = reg; else { S.payRec = S.payRec || {}; S.payRec[recItem.p + recItem.desc] = reg; }
+          save(); audit(x.conv ? 'Registrou guia de convênio' : 'Recebeu pagamento (' + forma + ')', p.nome);
+          close(); O.toast((x.conv ? 'Guia registrada.' : 'Pagamento registrado.') + ($('#pgrec').checked ? ' ' + (x.conv ? 'Comprovante' : 'Recibo') + ' enviado no WhatsApp.' : '')); render();
+        });
+      });
   };
 
   /* financeiro */
@@ -768,14 +949,16 @@
     var aPag = PAG.reduce(function (s, x) { return s + x.v; }, 0);
     var gestor = S.role === 'gestor';
     var flow = [[-6, 9.8, 4.1], [-5, 12.4, 2.2], [-4, 8.6, 6.8], [-3, 14.1, 3.0], [-2, 10.2, 1.9], [-1, 11.7, 14.2], [0, 6.2, 2.1]];
-    return ph('Financeiro', 'Outubro de 2026', '<div class="row wrap"><button class="btn btn-o btn-sm" data-act="soon">' + I('download', 16) + 'Exportar</button><button class="btn btn-p btn-sm" data-act="soon">' + I('plus', 16) + 'Lançamento</button></div>') +
+    var mAnt = DENTS.map(function (d) { return prodOf(d.id, 'mesant').v; }), bAnt = mAnt.reduce(function (a, b) { return a + b; }, 0), nomeAnt = perLabel('mesant').split(' ')[0].toLowerCase();
+    var comT = DENTS.reduce(function (t, d, i) { return t + mAnt[i] * d.com; }, 0);
+    return ph('Financeiro', MESES[O.today().getMonth()].replace(/^./, function (c) { return c.toUpperCase(); }) + ' de ' + O.today().getFullYear() + ' · contas, caixa e resultado', '<div class="row wrap"><a class="btn btn-o btn-sm" href="#faturamento">' + I('trend', 16) + 'Faturamento</a><button class="btn btn-o btn-sm" data-act="soon">' + I('download', 16) + 'Exportar</button><button class="btn btn-p btn-sm" data-act="soon">' + I('plus', 16) + 'Lançamento</button></div>') +
       '<div class="grid g4" style="margin-bottom:16px">' +
       [['Recebido hoje', brl(rec), 'Pix e cartão conciliados', ''], ['A receber (30 d)', brl(aRec), REC.filter(function (x) { return x.st !== 'pago' && x.st !== 'conv'; }).length + ' lançamentos', ''], ['Inadimplência', brl(atr), '2 pacientes · régua de cobrança ativa', 'down'], [gestor ? 'A pagar (10 d)' : 'Formas de pagamento', gestor ? brl(aPag) : 'Pix · cartão · boleto', gestor ? PAG.length + ' contas' : 'link de pagamento no WhatsApp', '']].map(function (k) { return '<section class="card kpi"><span class="small muted">' + k[0] + '</span><span class="v tnum" style="font-size:22px">' + k[1] + '</span><span class="d ' + k[3] + '">' + k[2] + '</span></section>'; }).join('') + '</div>' +
       '<div class="grid" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px" id="fgrid"><section class="stack" style="gap:10px"><div class="row between"><h3 style="font-size:16px">Contas a receber</h3><button class="btn btn-ai btn-sm" data-act="cobrar">' + I('spark', 14) + 'Cobrança gentil para atrasados</button></div><div class="table-wrap"><table><thead><tr><th>Paciente</th><th>Vencimento</th><th>Forma</th><th>Valor</th><th>Situação</th></tr></thead><tbody>' + REC.map(recRow).join('') + '</tbody></table></div></section>' +
       '<div class="stack" style="gap:16px">' +
       (gestor ? '<section class="card"><div class="card-h"><h3>Fluxo de caixa · 7 dias</h3><span class="small muted">mil R$</span></div><div class="bars" style="height:150px">' + flow.map(function (f) { var mx = 15; return '<div class="b"><div class="row" style="gap:3px;align-items:flex-end;height:100%;width:100%;justify-content:center"><i style="height:' + (f[1] / mx * 100) + '%;max-width:14px" title="Entradas ' + brl(f[1] * 1000) + '"></i><i style="height:' + (f[2] / mx * 100) + '%;max-width:14px;background:var(--bad)" title="Saídas ' + brl(f[2] * 1000) + '"></i></div><span>' + O.WDS[O.addDays(O.today(), f[0]).getDay()] + '</span></div>'; }).join('') + '</div><div class="legend" style="margin-top:8px"><span><i class="dot" style="background:var(--accent)"></i>Entradas</span><span><i class="dot" style="background:var(--bad)"></i>Saídas</span></div></section>' +
-        '<section class="card"><div class="card-h"><h3>Comissões do mês</h3></div><div class="stack" style="gap:8px">' + DENTS.map(function (d, i) { var prod = [28640, 22100, 31800, 18900][i]; return '<div class="row between small"><span>' + d.curto + ' · ' + Math.round(d.com * 100) + '%</span><strong class="tnum">' + brl(prod * d.com) + '</strong></div>'; }).join('') + '</div></section>' +
-        '<section class="card"><div class="card-h"><h3>DRE simplificado</h3><span class="small muted">outubro</span></div><div class="stack small" style="gap:6px">' + [['Receita bruta', 87420], ['(−) Impostos (Simples)', -5245], ['(−) Comissões', -36472], ['(−) Laboratório e materiais', -9810], ['(−) Despesas fixas', -24300], ['= Resultado', 11593]].map(function (x, i) { return '<div class="row between"' + (i === 5 ? ' style="border-top:1px solid var(--line);padding-top:6px;font-weight:700"' : '') + '><span>' + x[0] + '</span><span class="tnum">' + brl(x[1]) + '</span></div>'; }).join('') + '</div></section>'
+        '<section class="card"><div class="card-h"><h3>Comissões · ' + nomeAnt + '</h3><span class="small muted">sobre o bruto</span></div><div class="stack" style="gap:8px">' + DENTS.map(function (d, i) { var prod = mAnt[i]; return '<div class="row between small"><span>' + d.curto + ' · ' + Math.round(d.com * 100) + '%</span><strong class="tnum">' + brl(prod * d.com) + '</strong></div>'; }).join('') + '</div></section>' +
+        '<section class="card"><div class="card-h"><h3>DRE simplificado</h3><span class="small muted">' + nomeAnt + '</span></div><div class="stack small" style="gap:6px">' + [['Faturamento bruto', bAnt], ['(−) Descontos definidos pelo gestor', -(bAnt - liq(bAnt))], ['(−) Impostos (Simples, 6%)', -bAnt * .06], ['(−) Comissões', -comT], ['(−) Laboratório e materiais', -bAnt * .11], ['(−) Despesas fixas', -24300]].concat([['= Resultado', 0]]).map(function (x, i, arr) { if (i === 6) x[1] = arr.slice(0, 6).reduce(function (a, y) { return a + y[1]; }, 0); return x; }).map(function (x, i) { return '<div class="row between"' + (i === 6 ? ' style="border-top:1px solid var(--line);padding-top:6px;font-weight:700"' : '') + '><span>' + x[0] + '</span><span class="tnum">' + brl(x[1]) + '</span></div>'; }).join('') + '</div></section>'
         : '<section class="card"><div class="card-h"><h3>NFS-e</h3><span class="badge b-info">Fase 2</span></div><p class="small muted">Emissão automática de nota fiscal de serviço a cada recebimento.</p></section>') +
       '</div></div>';
   };
@@ -802,16 +985,21 @@
 
   /* configurações */
   pages.config = function () {
-    var perms = [['Agenda de todos os dentistas', 1, 0, 1], ['Prontuário, odontograma e evolução', 1, 1, 0], ['Anamnese e alertas de saúde', 1, 1, 0], ['Orçamentos', 1, 1, 1], ['Recebimentos', 1, 0, 1], ['Fluxo de caixa, DRE e comissões', 1, 0, 0], ['WhatsApp da clínica', 1, 0, 1], ['Usuários e configurações', 1, 0, 0]];
+    var perms = [['Agenda de todos os dentistas', 1, 0, 1], ['Prontuário, odontograma e evolução', 1, 1, 0], ['Fotos e radiografias', 1, 1, 0], ['Anamnese e alertas de saúde', 1, 1, 0], ['Orçamentos (valor de cada um)', 1, 1, 1], ['Valor de cada atendimento e recebimento', 1, 1, 1], ['Faturamento próprio (bruto e líquido)', 1, 1, 0], ['Faturamento geral da clínica', 1, 0, 0], ['Fluxo de caixa, DRE e comissões', 1, 0, 0], ['WhatsApp da clínica', 1, 0, 1], ['Usuários e configurações', 1, 0, 0]];
     var yes = '<span style="color:var(--ok)">' + I('check', 18) + '</span>', no = '<span class="muted">—</span>';
     return ph('Configurações', 'Equipe, permissões e segurança') +
       '<div class="grid" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px" id="cgrid"><div class="stack" style="gap:16px">' +
       '<section class="card"><div class="card-h"><h3>Permissões por perfil</h3><button class="btn btn-g btn-sm" data-act="soon">Editar</button></div><div class="table-wrap" style="box-shadow:none"><table class="perm"><thead><tr><th>Recurso</th><th>Gestor</th><th>Dentista</th><th>Recepção</th></tr></thead><tbody>' +
-      perms.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + (r[1] ? yes : no) + '</td><td>' + (r[2] ? yes : no) + '</td><td>' + (r[3] ? yes : no) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="small muted" style="margin-top:8px">Dentista vê só a própria agenda e as próprias comissões.</p></section>' +
+      perms.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + (r[1] ? yes : no) + '</td><td>' + (r[2] ? yes : no) + '</td><td>' + (r[3] ? yes : no) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="small muted" style="margin-top:8px">Dentista vê só a própria agenda e o próprio faturamento. Recepção vê o valor de cada atendimento, sem totais.</p></section>' +
       '<section class="card"><div class="card-h"><h3>Log de auditoria · hoje</h3><button class="btn btn-g btn-sm" data-act="soon">' + I('download', 16) + 'Exportar</button></div><div class="table-wrap" style="box-shadow:none"><table><thead><tr><th>Hora</th><th>Usuário</th><th>Ação</th><th>Paciente</th></tr></thead><tbody>' +
       (S.aud || []).slice().reverse().concat(AUD).slice(0, 20).map(function (a) { return '<tr><td class="tnum">' + a[0] + '</td><td>' + esc(a[1]) + '</td><td>' + esc(a[2]) + '</td><td>' + esc(a[3]) + '</td></tr>'; }).join('') + '</tbody></table></div></section></div>' +
       '<div class="stack" style="gap:16px"><section class="card"><div class="card-h"><h3>Equipe</h3><button class="btn btn-o btn-sm" data-act="soon">' + I('plus', 16) + 'Convidar</button></div><div class="stack" style="gap:10px">' +
       [['Fernando Augusto', 'Gestor'], ['Dra. Hemanuelly Brito', 'Dentista · CRO-PE [nº]'], ['Dr. Rafael Moura', 'Dentista · CRO-PE 13.907'], ['Dra. Camila Arruda', 'Dentista · CRO-PE 15.236'], ['Dr. Thiago Peixoto', 'Dentista · CRO-PE 16.051'], ['Juliana Melo', 'Recepção']].map(function (u) { return '<div class="row between"><span class="row" style="gap:10px"><span class="av">' + O.initials(u[0]) + '</span><span><strong style="font-size:14px;display:block">' + u[0] + '</strong><span class="small muted">' + u[1] + '</span></span></span><span class="badge b-ok">2FA</span></div>'; }).join('') + '</div></section>' +
+      '<section class="card stack" style="gap:12px"><div class="row between"><h3 style="font-size:16px">Faturamento líquido</h3>' + (S.liqSet ? '<span class="badge b-ok">Definido</span>' : '<span class="badge b-warn">A definir</span>') + '</div>' +
+      '<p class="small muted">Líquido = bruto − descontos. Enquanto não houver definição, o líquido fica igual ao bruto para todos.</p>' +
+      '<label class="field">Descontos sobre o faturamento bruto (%)<input class="input" id="liqpct" inputmode="decimal" value="' + String(liqPct()).replace('.', ',') + '" style="max-width:160px"></label>' +
+      '<p class="small muted">Ex.: taxas de cartão, impostos ou repasses que o gestor decidir descontar.</p>' +
+      '<div class="row wrap" style="gap:8px"><button class="btn btn-p btn-sm" data-act="liqsave">Salvar regra</button>' + (S.liqSet ? '<button class="btn btn-g btn-sm" data-act="liqreset">Voltar para “a definir”</button>' : '') + '</div></section>' +
       '<section class="card stack" style="gap:10px"><h3 style="font-size:16px">Segurança e LGPD</h3>' +
       [['Autenticação em dois fatores', 'Obrigatória para todos'], ['Backup', 'Diário às 08:00 · último concluído hoje'], ['Retenção do prontuário', '20 anos (CFO)'], ['Encarregado de dados (DPO)', 'dpo@mareodonto.exemplo'], ['Isolamento de dados', 'Por clínica (Row Level Security)']].map(function (x) { return '<div class="row between small"><span class="muted">' + x[0] + '</span><strong style="text-align:right">' + x[1] + '</strong></div>'; }).join('') + '</section>' +
       '<section class="card stack" style="gap:10px"><h3 style="font-size:16px">Inteligência artificial</h3>' +
@@ -854,6 +1042,9 @@
     else if (a === 'newappt') newAppt();
     else if (a === 'soon') O.toast('Disponível na versão completa.');
     else if (a === 'newpac') newPatient();
+    else if (a === 'recibo') O.toast('Recibo reenviado no WhatsApp do paciente.');
+    else if (a === 'liqsave') { var v = parseFloat((document.getElementById('liqpct').value || '0').replace(',', '.')); if (isNaN(v) || v < 0 || v >= 100) { O.toast('Informe um percentual entre 0 e 99.'); return; } S.liqPct = v; S.liqSet = true; save(); audit('Definiu descontos do faturamento líquido (' + String(v).replace('.', ',') + '%)', '—'); O.toast('Regra salva. O líquido passa a descontar ' + String(v).replace('.', ',') + '% do bruto.'); render(); }
+    else if (a === 'liqreset') { S.liqPct = 0; S.liqSet = false; save(); O.toast('Líquido voltou a ser igual ao bruto.'); render(); }
     else if (a === 'cmp') { var cp = pac(location.hash.split('/')[1]); if (cp) compare(cp); }
     else if (a === 'imgclear') { imgF = { tipo: 'all', etapa: 'all', dente: '', arq: false }; render(); }
     else if (a === 'remind') O.toast('Lembretes com pedido de confirmação enviados para 3 pacientes.');
@@ -870,7 +1061,7 @@
   var bind = function (route) {
     app.querySelectorAll('[data-act]').forEach(function (b) { b.addEventListener('click', function () { act(b.dataset.act, b); }); });
     var rs = document.getElementById('rolesel');
-    if (rs) rs.addEventListener('change', function () { S.role = rs.value; save(); var base = location.hash.slice(1).split('/')[0]; if (R().nav.indexOf(base) < 0) location.hash = '#painel'; render(); O.toast('Perfil: ' + R().cargo); });
+    if (rs) rs.addEventListener('change', function () { S.role = rs.value; fatPer = 'hoje'; cxF = 'pend'; save(); var base = location.hash.slice(1).split('/')[0]; if (R().nav.indexOf(base) < 0) location.hash = '#painel'; render(); O.toast('Perfil: ' + R().cargo); });
     /* busca global */
     var gs = document.getElementById('gs'), sr = document.getElementById('sres');
     if (gs) {
@@ -890,6 +1081,11 @@
     if (pf) pf.addEventListener('input', function () { pfilter = pf.value; var pos = pf.selectionStart; render(); var n = document.getElementById('pf'); n.focus(); n.setSelectionRange(pos, pos); });
     app.querySelectorAll('tr[data-go]').forEach(function (tr) { tr.addEventListener('click', function (e) { if (!e.target.closest('a')) location.hash = tr.dataset.go; }); });
     app.querySelectorAll('[data-tab]').forEach(function (b) { b.addEventListener('click', function () { ptab = b.dataset.tab; render(); }); });
+    /* faturamento e recebimentos */
+    app.querySelectorAll('[data-per]').forEach(function (b) { b.addEventListener('click', function () { fatPer = b.dataset.per; render(); }); });
+    app.querySelectorAll('[data-cx]').forEach(function (b) { b.addEventListener('click', function () { cxF = b.dataset.cx; render(); }); });
+    app.querySelectorAll('[data-pay]').forEach(function (b) { b.addEventListener('click', function () { payModal(b.dataset.pay); }); });
+    app.querySelectorAll('[data-payrec]').forEach(function (b) { b.addEventListener('click', function () { var it = REC.filter(function (x) { return x.p + x.desc === b.dataset.payrec; })[0]; if (it) payModal(null, it); }); });
     /* imagens e foto do paciente */
     var curP = route.split('/')[0] === 'pacientes' && route.split('/')[1] ? pac(route.split('/')[1]) : null;
     app.querySelectorAll('[data-avatar]').forEach(function (inp) { inp.addEventListener('change', function () { var f = inp.files[0]; if (!f || !curP) return; M.setAvatar(curP.id, f).then(function () { audit('Alterou foto do paciente', curP.nome); O.toast('Foto atualizada.'); render(); }, function (e) { O.toast(e.message); }); }); });
@@ -974,7 +1170,7 @@
     if (waf) waf.addEventListener('submit', function (e) { e.preventDefault(); var t = document.getElementById('wat').value.trim(); if (!t) return; var c = WA.filter(function (w) { return w.id === waSel; })[0]; c.msgs.push(['out', t, R().nome.split(' ')[0] + ' (equipe)']); c.need = false; c.last = 'Você: ' + t.slice(0, 40); render(); });
     var wau = document.getElementById('waauto'); if (wau) wau.addEventListener('change', function () { S.waAuto = wau.checked; save(); render(); O.toast(S.waAuto ? 'Assistente automático ligado.' : 'Assistente desligado: todas as mensagens vão para a equipe.'); });
     /* ajustes de layout responsivo */
-    ['pgrid', 'rgrid', 'egrid', 'fgrid', 'cgrid'].forEach(function (id) { var g = document.getElementById(id); if (g && innerWidth < 1100) g.style.gridTemplateColumns = 'minmax(0,1fr)'; });
+    ['pgrid', 'rgrid', 'egrid', 'fgrid', 'cgrid', 'fatgrid'].forEach(function (id) { var g = document.getElementById(id); if (g && innerWidth < 1100) g.style.gridTemplateColumns = 'minmax(0,1fr)'; });
     app.querySelectorAll('.aside nav a').forEach(function (a) { a.addEventListener('click', function () { var s = document.getElementById('ash'); if (s) s.classList.remove('open'); }); });
   };
 
